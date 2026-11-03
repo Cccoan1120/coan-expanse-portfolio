@@ -350,12 +350,35 @@ export function makeHiker() {
   return root;
 }
 
-export function animateHiker(root, time, speed, reduced = false) {
-  const { body, legs, arms } = root.userData;
+export const HIKER_ACTION_DURATION = Object.freeze({ wave: 1.5, jump: 0.8 });
+
+// Returns a ground-relative height; the scene remains responsible for position.
+export function animateHiker(root, time, speed, reduced = false, action = null) {
+  const { body, head, legs, arms } = root.userData;
   const walk = reduced ? 0 : speed, phase = time * 9;
   legs[0].rotation.x = Math.sin(phase) * 0.48 * walk;
   legs[1].rotation.x = -Math.sin(phase) * 0.48 * walk;
   arms[0].rotation.x = -Math.sin(phase) * 0.36 * walk;
   arms[1].rotation.x = Math.sin(phase) * 0.36 * walk;
   body.position.y = 1.23 + Math.abs(Math.sin(phase)) * 0.055 * walk;
+  arms.forEach(arm => { arm.rotation.z = 0; });
+  head.rotation.z = 0;
+  if (!action || !Object.hasOwn(HIKER_ACTION_DURATION, action.type)) return 0;
+  const progress = Math.max(0, Math.min(1, action.elapsed / HIKER_ACTION_DURATION[action.type]));
+  if (progress >= 1) return 0;
+  const envelope = Math.min(1, progress / 0.18, (1 - progress) / 0.2);
+  const ease = reduced ? 1 : envelope * envelope * (3 - 2 * envelope);
+  if (action.type === 'wave' || reduced) {
+    // Reduced motion keeps a quiet raised-hand greeting, without oscillation.
+    arms[1].rotation.x = -0.18 * ease;
+    arms[1].rotation.z = (2.25 + (reduced ? 0 : Math.sin(progress * Math.PI * 8) * 0.22)) * ease;
+    head.rotation.z = reduced ? 0 : -0.07 * ease;
+    return 0;
+  }
+  const flight = Math.max(0, Math.min(1, (progress - 0.15) / 0.7));
+  const height = 4 * flight * (1 - flight) * 0.72;
+  arms[0].rotation.z = -height * 0.65;
+  arms[1].rotation.z = height * 0.65;
+  body.position.y -= progress < 0.15 ? Math.sin(progress / 0.15 * Math.PI) * 0.07 : 0;
+  return height;
 }

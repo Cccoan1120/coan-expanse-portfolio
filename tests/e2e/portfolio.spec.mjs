@@ -111,7 +111,7 @@ test('Four primary interests, simple hobby labels and legacy life records remain
   await expect(page.locator('.hike-entry')).toHaveCount(4);
   await expect(page.locator('.hike-stop')).toHaveCount(4);
   await expect(page.locator('.life-album')).toHaveCount(0);
-  await expect(page.locator('.other-interests li')).toHaveText(['攀岩', '游泳', '阅读', '喜剧', '脱口秀']);
+  await expect(page.locator('.other-interests li')).toHaveText(['攀岩', '游泳', '阅读', '喜剧', '脱口秀', '电影']);
   await expect(page.locator('.other-interests button')).toHaveCount(0);
   await page.locator('[data-pick="interest"]').nth(1).click();
   await expect(page.locator('.china-map')).toBeVisible();

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { HIKER_ACTION_DURATION } from './avatar.js';
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { categories, themes } from "./content.js";
@@ -104,7 +105,7 @@ function mergeScenery(root) {
 }
 export function createIsland(
   container,
-  { onReady, onArrive, onLeave, onMove, onTheme, onBoundary } = {},
+  { onReady, onArrive, onLeave, onMove, onTheme, onBoundary, onAction } = {},
 ) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
@@ -120,7 +121,7 @@ export function createIsland(
   container.appendChild(renderer.domElement);
   renderer.domElement.setAttribute(
     "aria-label",
-    "可拖动环顾的三维岛屿，点击地面行走",
+    "可拖动环顾的三维岛屿，点击地面行走，点击人物挥手，空格轻跳",
   );
   renderer.domElement.tabIndex = 0;
   const scene = new T.Scene();
@@ -548,7 +549,8 @@ export function createIsland(
     frame = 0,
     lastTime = performance.now(),
     isOverview = false,
-    overviewAnimation = null;
+    overviewAnimation = null,
+    action = null;
   const keys = new Set(),
     keyStarted = new Map(),
     keyReleaseAt = new Map(),
@@ -584,12 +586,28 @@ export function createIsland(
     isOverview = true;
   }
   resetCamera(false);
+  function performAction(type) {
+    if (!Object.hasOwn(HIKER_ACTION_DURATION, type) || document.querySelector('dialog[open]')) return false;
+    path = [];
+    keys.clear();
+    keyStarted.clear();
+    keyReleaseAt.clear();
+    touchDirection.fill(0);
+    targetMarker.visible = false;
+    action = { type, elapsed: 0 };
+    moveSpeed = 0;
+    targetYaw = Math.atan2(camera.position.x - player.position.x, camera.position.z - player.position.z);
+    container.dataset.action = type;
+    onAction?.(type, reduced.matches);
+    return true;
+  }
   function moveTo(destination, source = "scene") {
     const route = findRoute(playerPosition, destination, obstacles);
     if (!route.length) {
       onBoundary?.("这里暂时走不过去，试试旁边的空地。");
       return false;
     }
+    action = null;
     path = route;
     targetMarker.position.set(
       route.at(-1)[0],
@@ -636,7 +654,7 @@ export function createIsland(
     cast(e);
     const hit = raycaster.intersectObjects(propRoots[theme].children, true)[0];
     hoverCategory = hit?.object.userData.category ?? -1;
-    canvas.style.cursor = hoverCategory >= 0 ? "pointer" : "grab";
+    canvas.style.cursor = hoverCategory >= 0 || raycaster.intersectObject(player, true).length ? "pointer" : "grab";
   });
   canvas.addEventListener("pointerup", (e) => {
     if (!pointerDown || pointerDown.id !== e.pointerId) return;
@@ -648,6 +666,11 @@ export function createIsland(
     if (moved || e.button === 2) return;
     cast(e);
     const prop = raycaster.intersectObjects(propRoots[theme].children, true)[0];
+    const avatarHit = raycaster.intersectObject(player, true)[0];
+    if (avatarHit && (!prop || avatarHit.distance < prop.distance)) {
+      performAction('wave');
+      return;
+    }
     if (prop) {
       travelTo(prop.object.userData.category);
       return;
@@ -683,6 +706,11 @@ export function createIsland(
     )
       return;
     const key = e.key.toLowerCase();
+    if (e.code === 'Space' && e.target === canvas && document.body.classList.contains('exploring')) {
+      e.preventDefault();
+      if (!e.repeat) performAction('jump');
+      return;
+    }
     if (
       [
         "w",
@@ -701,6 +729,7 @@ export function createIsland(
         if (!keys.has(key)) keyStarted.set(key, performance.now());
         keyReleaseAt.delete(key);
         keys.add(key);
+        action = null;
         path = [];
         targetMarker.visible = false;
       } else {
@@ -714,11 +743,13 @@ export function createIsland(
   window.addEventListener("keydown", (e) => handleKey(e, true));
   window.addEventListener("keyup", (e) => handleKey(e, false));
   window.addEventListener("blur", () => {
+    action = null;
     keys.clear();
     touchDirection.fill(0);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      action = null;
       keys.clear();
       touchDirection.fill(0);
     }
@@ -768,10 +799,12 @@ export function createIsland(
   const api = {
     travelTo,
     setTheme,
+    performAction,
     overview: () => {
       resetCamera(true);
     },
     stop: () => {
+      action = null;
       path = [];
       keys.clear();
       touchDirection.fill(0);
@@ -781,6 +814,7 @@ export function createIsland(
       touchDirection[0] = x;
       touchDirection[1] = z;
       if (x || z) {
+        action = null;
         path = [];
         targetMarker.visible = false;
         onMove?.();
@@ -858,6 +892,7 @@ export function createIsland(
       vz = next[1] - playerPosition[1],
       moving = Math.hypot(vx, vz) > 0.0001;
     if (moving) {
+      action = null;
       targetYaw = Math.atan2(vx, vz);
       playerPosition = next;
       walkTime += dt;
@@ -878,7 +913,13 @@ export function createIsland(
         TAU,
       ) - Math.PI;
     player.rotation.y += diff * (1 - Math.exp(-dt * 10));
-    animateHiker(player, walkTime, moveSpeed, reduced.matches);
+    if (action) {
+      action.elapsed += dt;
+      if (action.elapsed >= HIKER_ACTION_DURATION[action.type]) action = null;
+    }
+    const jumpHeight = animateHiker(player, walkTime, moveSpeed, reduced.matches, action);
+    player.position.y += jumpHeight;
+    container.dataset.action = action?.type || 'idle';
     shadow.position.set(
       playerPosition[0],
       groundHeight(...playerPosition) + 0.025,
@@ -1002,6 +1043,10 @@ export function createIsland(
       container.dataset.polar = controls.getPolarAngle().toFixed(3);
       container.dataset.distance = controls.getDistance().toFixed(2);
       container.dataset.theme = theme;
+      container.dataset.jumpHeight = jumpHeight.toFixed(3);
+      vec.set(player.position.x, player.position.y + 1.5, player.position.z).project(camera);
+      container.dataset.avatarScreenX = ((vec.x * 0.5 + 0.5) * innerWidth).toFixed(1);
+      container.dataset.avatarScreenY = ((-vec.y * 0.5 + 0.5) * innerHeight).toFixed(1);
       const dot = document.getElementById("map-player");
       if (dot) {
         dot.style.left = `${50 + (playerPosition[0] / 28) * 100}%`;

@@ -34,6 +34,9 @@
               <span>≈</span> 浅海
             </button>
           </div>
+          <button id="music-toggle" class="round-button" aria-label="我的歌单" aria-haspopup="dialog" aria-expanded="false" aria-controls="music-dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+          </button>
           <button
             id="sound"
             class="round-button"
@@ -175,6 +178,10 @@
         <details id="honors"><summary>获奖经历</summary><ul id="honors-list"></ul></details>
       </dialog>
       <aside class="island-tools">
+        <div class="avatar-actions" role="group" aria-label="人物互动">
+          <button data-avatar-action="wave" aria-label="让小人挥手">挥手</button>
+          <button data-avatar-action="jump" aria-label="让小人轻跳">轻跳</button>
+        </div>
         <button id="overview" class="overview-button">
           <svg
             width="17"
@@ -251,6 +258,10 @@
             <dd>点击地面，或使用 WASD / 方向键。手机可按住左下方向按钮。</dd>
           </div>
           <div>
+            <dt>打个招呼</dt>
+            <dd>点击人物或「挥手」按钮打招呼。「轻跳」按钮也能互动；在岛屿画面中按空格即可轻跳。</dd>
+          </div>
+          <div>
             <dt>发现故事</dt>
             <dd>
               点击底部分类会立即打开故事，人物同时走向营地。点击岛上的营地或地图标记，则在到达后打开；自由走近微光，也能发现故事。
@@ -265,6 +276,18 @@
           放心探索，小岛会为你守住边界。<br />按 Esc 可关闭详情或指南。
         </p>
         <button id="help-done" class="primary-button">知道了，出发 ↗</button>
+      </dialog>
+      <dialog id="music-dialog" aria-labelledby="music-title">
+        <header class="music-heading">
+          <h2 id="music-title">小岛随身听</h2>
+          <button id="music-close" aria-label="收起歌单">收起</button>
+        </header>
+        <label for="music-playlist">我的网易云歌单</label>
+        <select id="music-playlist"></select>
+        <div class="music-links"><button id="music-load">加载播放器</button><a id="music-external" target="_blank" rel="noopener noreferrer">在网易云打开 ↗</a></div>
+        <div id="music-player"></div>
+        <p id="music-status" role="status">点击加载后，在播放器中选择歌曲播放。</p>
+        <p class="music-note">可播放曲目以网易云提供为准，完整歌单可前往网易云查看。</p>
       </dialog>
       <div id="fallback" hidden>
         <h2>这座小岛需要 WebGL 支持</h2>

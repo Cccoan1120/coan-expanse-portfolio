@@ -8,6 +8,7 @@ import { categories, themes, profile } from "./content.js";
 import { escapeHTML } from "./schema.js";
 import { createIsland } from "./island.js";
 import { ForestAudio } from "./audio.js";
+import { mountMusic } from './music.js';
 const $ = (id) => document.getElementById(id),
   visited = new Set(),
   audio = new ForestAudio();
@@ -56,6 +57,18 @@ function toast(text) {
   $("toast").hidden = false;
   toastTimer = setTimeout(() => ($("toast").hidden = true), 3600);
 }
+function syncSound(enabled) {
+  $("sound").setAttribute('aria-pressed', String(enabled));
+  $("sound").setAttribute('aria-label', enabled ? '关闭环境音' : '开启环境音');
+  $("sound-waves").setAttribute('d', enabled ? 'M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14' : 'm16 9 5 6m0-6-5 6');
+}
+const music = mountMusic({
+  beforeLoad: () => { if (audio.enabled) audio.stop(); syncSound(false); },
+  onOpen: () => island?.stop(),
+});
+document.querySelectorAll('[data-avatar-action]').forEach(button => {
+  button.addEventListener('click', () => island?.performAction(button.dataset.avatarAction));
+});
 function begin() {
   started = true;
   document.body.classList.add("exploring");
@@ -209,16 +222,9 @@ document.querySelectorAll(".theme-picker button").forEach((b) =>
 );
 $("sound").addEventListener("click", async () => {
   try {
+    if (!audio.enabled) music.stop('开启环境音时已停止音乐，点击加载可以重新听。');
     const enabled = await audio.toggle();
-    $("sound").setAttribute("aria-pressed", String(enabled));
-    $("sound").setAttribute(
-      "aria-label",
-      enabled ? "关闭环境音" : "开启环境音",
-    );
-    $("sound-waves").setAttribute(
-      "d",
-      enabled ? "M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" : "m16 9 5 6m0-6-5 6",
-    );
+    syncSound(enabled);
   } catch {
     toast("当前浏览器暂时无法播放环境音。");
   }
@@ -266,6 +272,12 @@ try {
       closeWork(false);
     },
     onBoundary: toast,
+    onAction: (type, reduced) => {
+      begin();
+      previewDestination = -1;
+      closeWork(false);
+      toast(type === 'wave' || reduced ? '你好呀，欢迎来我的小岛！' : '跳一下，继续探索。');
+    },
   });
 } catch (error) {
   console.info('三维场景不可用，已启用内容阅读模式。');
@@ -273,6 +285,7 @@ try {
   $("loading").hidden = true;
   $("fallback").hidden = false;
   $("camp-labels").hidden = true;
+  document.querySelector('.avatar-actions').hidden = true;
 }
 
 function readLocation() {

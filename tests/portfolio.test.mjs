@@ -47,7 +47,7 @@ test('Updated works, team achievements and interest groups retain their intended
   assert.ok(!practice.includes('获得市级优秀团队'));
   assert.doesNotMatch(JSON.stringify(agriculture), /1535|LightGBM|SHAP/);
   assert.deepEqual(life.interests.map(interest => interest.title), ['徒步', '旅行', '播客', '个人博客']);
-  assert.deepEqual(life.hobbies, ['攀岩', '游泳', '阅读', '喜剧', '脱口秀']);
+  assert.deepEqual(life.hobbies, ['攀岩', '游泳', '阅读', '喜剧', '脱口秀', '电影']);
   assert.ok(!life.items.some(item => item.interest === 'journal'));
 });
 

@@ -1,0 +1,111 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function explore(page) {
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden();
+  await page.locator('#explore').click();
+}
+
+test('Avatar click, accessible actions and Space work without position drift; walking interrupts', async ({ page }) => {
+  await explore(page);
+  const world = page.locator('#world');
+  const position = await world.evaluate(el => [el.dataset.playerX, el.dataset.playerZ]);
+  let previousProjection = [Infinity, Infinity];
+  await expect.poll(async () => {
+    const current = await world.evaluate(el => [Number(el.dataset.avatarScreenX), Number(el.dataset.avatarScreenY)]);
+    const delta = Math.hypot(current[0] - previousProjection[0], current[1] - previousProjection[1]);
+    previousProjection = current;
+    return delta;
+  }, { intervals: [200] }).toBeLessThan(0.5);
+  const avatar = await world.evaluate(el => ({ x: Number(el.dataset.avatarScreenX), y: Number(el.dataset.avatarScreenY) }));
+  await page.mouse.click(avatar.x, avatar.y);
+  await expect(world).toHaveAttribute('data-action', 'wave');
+  await expect(world).toHaveAttribute('data-action', 'idle');
+  for (const action of ['wave', 'jump']) {
+    const button = page.locator(`[data-avatar-action="${action}"]`);
+    const box = await button.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await button.focus();
+    await button.press('Space');
+    await expect(world).toHaveAttribute('data-action', action);
+    if (action === 'jump') await expect.poll(() => world.getAttribute('data-jump-height')).not.toBe('0.000');
+    await expect(world).toHaveAttribute('data-action', 'idle');
+  }
+  await expect.poll(() => world.evaluate(el => [el.dataset.playerX, el.dataset.playerZ])).toEqual(position);
+  await page.locator('#world canvas').focus();
+  await page.keyboard.press('Space');
+  await expect(world).toHaveAttribute('data-action', 'jump');
+  await page.keyboard.down('ArrowUp');
+  await expect(world).toHaveAttribute('data-moving', 'true');
+  await page.keyboard.up('ArrowUp');
+  await expect(world).toHaveAttribute('data-action', 'idle');
+  await page.locator('#category-nav button').first().click();
+  await expect(page.locator('#work')).toBeVisible();
+  await expect(page.locator('[data-avatar-action="wave"]')).toBeHidden();
+});
+
+test('Reduced motion replaces a jump with a still greeting; reading Space does not animate', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await explore(page);
+  await page.locator('[data-avatar-action="jump"]').click();
+  await expect(page.locator('#world')).toHaveAttribute('data-action', 'jump');
+  await expect(page.locator('#world')).toHaveAttribute('data-jump-height', '0.000');
+  await expect(page.locator('#toast')).toContainText('你好');
+  await expect(page.locator('#world')).toHaveAttribute('data-action', 'idle');
+  await page.locator('#category-nav button').last().click();
+  await page.locator('#work-title').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#world')).toHaveAttribute('data-action', 'idle');
+});
+
+test('Music loads only on request, switches the four playlists, stops and coexists with exploration', async ({ page }) => {
+  const errors = [], requests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (request.url().includes('music.163.com')) requests.push(request.url()); });
+  // Deterministic provider fixture; real provider playback is verified separately.
+  await page.route('https://music.163.com/outchain/**', route => route.fulfill({ contentType: 'text/html', body: '<html lang="zh-CN"><title>网易云音乐</title><body><button>播放</button></body></html>' }));
+  await explore(page);
+  expect(requests).toEqual([]);
+  await page.locator('#music-toggle').click();
+  await expect(page.locator('#music-dialog')).toBeVisible();
+  await expect(page.locator('#music-playlist option')).toHaveCount(4);
+  await expect(page.locator('#music-playlist')).toHaveValue('2891095417');
+  await expect(page.locator('#music-external')).toHaveAttribute('href', 'https://music.163.com/#/playlist?id=2891095417');
+  await expect(page.locator('#music-player iframe')).toHaveCount(0);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width < 700 ? 640 : 960 });
+    expect(await page.locator('#music-dialog').evaluate(el => el.scrollWidth > el.clientWidth + 1)).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+  }
+  await page.locator('#music-load').click();
+  await expect(page.locator('#music-player iframe')).toHaveAttribute('src', /id=2891095417&auto=0/);
+  await page.locator('#music-close').click();
+  await expect(page.locator('#music-dialog')).toBeHidden();
+  await expect(page.locator('#music-player iframe')).toHaveCount(1);
+  await page.locator('[data-avatar-action="wave"]').click();
+  await expect(page.locator('#world')).toHaveAttribute('data-action', 'wave');
+  await page.locator('#music-toggle').click();
+  await page.locator('#music-playlist').selectOption('5076728029');
+  await expect(page.locator('#music-player iframe')).toHaveCount(0);
+  await expect(page.locator('#music-external')).toHaveAttribute('href', /id=5076728029$/);
+  await page.locator('#music-load').click();
+  await expect(page.locator('#music-player iframe')).toHaveAttribute('src', /id=5076728029&auto=0/);
+  await page.locator('#music-load').click();
+  await expect(page.locator('#music-player iframe')).toHaveCount(0);
+  const result = await new AxeBuilder({ page }).analyze();
+  expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })) ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#music-dialog')).toBeHidden();
+  await expect(page.locator('#music-toggle')).toBeFocused();
+  await page.locator('#sound').click();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#music-toggle').click();
+  await page.locator('#music-load').click();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#music-close').click();
+  await page.locator('#sound').click();
+  await expect(page.locator('#music-player iframe')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
