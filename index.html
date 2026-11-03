@@ -2,29 +2,275 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="陈宵瀚的个人网站。记录徒步、攀岩、书和播客，也放一些最近折腾的产品。" />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="霄汉无垠｜COAN CHEN 的生活与作品" />
-    <meta property="og:description" content="想出发就出发，朋友都在路上。" />
-    <meta property="og:image" content="/og-image.png" />
-    <meta property="og:url" content="/" />
-    <link rel="icon" type="image/png" href="/images/brand/coan-expanse-mark.png" />
-    <title>霄汉无垠｜COAN CHEN 的生活与作品</title>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "陈宵瀚",
-        "alternateName": "Coan Chen",
-        "url": "https://github.com/Cccoan1120",
-        "sameAs": ["https://github.com/Cccoan1120", "https://www.douyin.com/user/MS4wLjABAAAAehv4WLaesuFCm7x3B0MDo7zBX_e623sQg_DaFOkFdIY", "https://www.xiaohongshu.com/user/profile/5d1c9be3000000001600a592"]
-      }
-    </script>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#d5eef0" />
+    <link rel="icon" type="image/png" href="/assets/coanverse-icon.png" />
+    <meta
+      name="description"
+      content="你好，我是陈宵瀚。这里是我的一座小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。"
+    />
+    <title>霄汉无垠 · COANVERSE | Coan Chen</title>
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body data-theme="forest">
+    <main id="app">
+      <div id="world" aria-label="霄汉无垠三维场景"></div>
+      <div class="edge-light" aria-hidden="true"></div>
+      <div id="loading" role="status">
+        <div class="loading-island">✳</div>
+        <p>正在为你展开一座好奇心小岛…</p>
+        <span>A LITTLE WORLD, ENDLESS POSSIBILITIES.</span>
+      </div>
+      <header class="topbar">
+        <button id="home" class="brand" aria-label="显示欢迎介绍">
+          <img class="brand-wordmark" src="/assets/coanverse-logo.webp" alt="霄汉无垠 COANVERSE" width="1651" height="396" />
+        </button>
+        <div class="top-controls">
+          <div class="theme-picker" role="group" aria-label="小岛主题">
+            <button data-theme="forest" aria-pressed="true">
+              <span>♧</span> 森屿</button
+            ><button data-theme="desert" aria-pressed="false">
+              <span>☼</span> 沙洲</button
+            ><button data-theme="ocean" aria-pressed="false">
+              <span>≈</span> 浅海
+            </button>
+          </div>
+          <button
+            id="sound"
+            class="round-button"
+            aria-label="开启环境音"
+            aria-pressed="false"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M10 5 5 9H2v6h3l5 4V5Z" />
+              <path id="sound-waves" d="m16 9 5 6m0-6-5 6" />
+            </svg></button
+          ><button id="contact" class="contact-button" aria-haspopup="dialog">关于我</button
+          ><button id="help" class="round-button" aria-label="查看玩法">
+            ?
+          </button>
+        </div>
+      </header>
+      <section id="welcome" class="welcome">
+        <p class="eyebrow"><span></span> WELCOME TO COANVERSE</p>
+        <h1>
+          欢迎来到<br /><span>霄汉无垠<span class="title-dot">。</span></span>
+        </h1>
+        <div class="welcome-story">
+          <p>你好，我是陈宵瀚。</p>
+          <p>目前在北京读研，也在实习中探索真实的商业世界。喜欢旅行、徒步、播客，也喜欢用 AI 和代码把脑海中的奇思妙想变成现实。</p>
+          <p>这里是我的一座小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。</p>
+        </div>
+        <p class="welcome-identity">会计硕士 / AI 探索者 / Vibe Coding 爱好者</p>
+        <div class="welcome-instructions">
+          <p>
+            <span class="instruction-symbol">↔</span><b>拖动环顾</b
+            ><span>360° 看看这座小岛</span>
+          </p>
+          <p>
+            <span class="instruction-symbol">⌖</span><b>点击行走</b
+            ><span>跟着微光，发现沿途的故事</span>
+          </p>
+        </div>
+        <button id="explore" class="primary-button">
+          出发，探索小岛 <span>↗</span></button
+        ><button id="channel" class="channel-link">
+          先来认识我 <span>↗</span>
+        </button>
+        <p class="welcome-note">也可以使用 WASD / 方向键自由行走</p>
+        <footer class="brand-footer">
+          <p class="brand-slogan">一方小世界，无限种可能。</p>
+          <p class="brand-slogan-english">A LITTLE WORLD, ENDLESS POSSIBILITIES.</p>
+          <p class="brand-signature">Created by Coan Chen</p>
+        </footer>
+      </section>
+      <div id="camp-labels" aria-label="岛上的营地"></div>
+      <aside id="work" class="work-panel" aria-labelledby="work-title" hidden>
+        <button id="close-work" class="close-button" aria-label="关闭详情">
+          ×
+        </button>
+        <div class="panel-scene">
+          <span id="panel-number"></span
+          ><svg
+            id="panel-art"
+            viewBox="0 0 240 120"
+            fill="none"
+            aria-hidden="true"
+          >
+            <ellipse
+              cx="125"
+              cy="102"
+              rx="79"
+              ry="9"
+              fill="currentColor"
+              opacity=".08"
+            />
+            <path
+              d="M45 100 116 24l75 76H45Z"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+            <path
+              d="m116 24-3 76m0-48-30 48m30-48 28 48M45 100l-15 8m161-8 15 8"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+            <circle cx="189" cy="31" r="12" stroke="currentColor" />
+            <path
+              d="M201 31h9m-21-21V3m-20 28h-8m28 21v9"
+              stroke="currentColor"
+            />
+            <path
+              d="m39 63 4-6 4 6m-4-6v17m151 8 3-5 3 5m-3-5v12"
+              stroke="currentColor"
+            />
+          </svg>
+          <p id="panel-english"></p>
+        </div>
+        <div class="panel-body">
+          <p class="eyebrow" id="panel-category"></p>
+          <h2 id="work-title" tabindex="-1"></h2>
+          <p id="work-intro" class="work-intro"></p>
+          <p id="work-description"></p>
+          <div id="work-sections"></div>
+          <button id="continue" class="continue-button">
+            再去别处看看 <span>→</span>
+          </button>
+        </div>
+      </aside>
+      <dialog id="evidence-dialog" aria-label="查看完整图片">
+        <button id="close-evidence" aria-label="关闭图片">×</button
+        ><img alt="" />
+        <p></p>
+      </dialog>
+      <dialog id="contact-dialog" aria-labelledby="contact-title">
+        <button id="close-contact" class="close-button" aria-label="关闭个人介绍">×</button>
+        <div class="contact-heading">
+          <img src="/assets/portrait.webp" alt="陈宵瀚的肖像" width="80" height="80" />
+          <div>
+            <p class="eyebrow">COAN CHEN</p>
+            <h2 id="contact-title">你好，我是陈宵瀚 👋</h2>
+            <p id="about-identity">会计硕士 / AI 探索者 / Vibe Coding 爱好者</p>
+            <p id="about-identity-note">喜欢在商业、技术与生活之间，发现新的可能。</p>
+          </div>
+        </div>
+        <div id="about-copy"></div>
+        <div id="contact-links" class="project-contact-links"></div>
+        <div class="contact-actions">
+          <button id="reveal-email">查看邮箱</button>
+          <a href="/assets/chen-xiaohan-resume.pdf" download>下载简历 ↗</a>
+        </div>
+        <div id="email-details" hidden>
+          <a id="email-address"></a>
+          <button id="copy-email">复制邮箱</button>
+          <p id="copy-status" role="status"></p>
+        </div>
+        <details id="wechat-details"><summary>微信</summary><img src="/assets/wechat-qr.jpg" alt="陈宵瀚的微信二维码" width="240" height="240" loading="lazy" /></details>
+        <details id="honors"><summary>获奖经历</summary><ul id="honors-list"></ul></details>
+      </dialog>
+      <aside class="island-tools">
+        <button id="overview" class="overview-button">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="8" />
+            <path d="M4 12h16M12 4c5 4 5 12 0 16-5-4-5-12 0-16Z" />
+          </svg>
+          全岛视角 <span>↗</span>
+        </button>
+        <div class="minimap" aria-label="全岛位置图">
+          <span class="map-north">N</span>
+          <div class="map-island">
+            <span class="map-lake"></span>
+            <div id="map-sites"></div>
+            <span id="map-player" role="img" aria-label="你的位置"></span>
+          </div>
+          <span class="map-caption"><i></i> 你在这里</span>
+        </div>
+        <div class="compass" aria-hidden="true">
+          <span id="compass-needle">↑</span><span>N</span>
+        </div>
+      </aside>
+      <footer class="bottom-bar">
+        <div class="world-caption">
+          <span id="theme-english">FOREST ISLAND</span>
+          <p id="theme-caption">把好奇心，走成一座岛。</p>
+        </div>
+        <nav
+          id="category-nav"
+          class="category-nav"
+          aria-label="前往作品分类"
+        ></nav>
+        <div class="discovery">
+          <span id="visited-count">00</span
+          ><span>/ <b id="camp-total">04</b><small>故事探索</small></span>
+        </div>
+      </footer>
+      <div id="walk-status" class="walk-status" role="status">
+        跟着微光，发现沿途的故事
+      </div>
+      <div class="touch-pad" aria-label="移动方向控制">
+        <button data-dir="0,-1" aria-label="向前走">↑</button
+        ><button data-dir="-1,0" aria-label="向左走">←</button><span>✦</span
+        ><button data-dir="1,0" aria-label="向右走">→</button
+        ><button data-dir="0,1" aria-label="向后走">↓</button>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <dialog id="help-dialog">
+        <button id="close-help" class="close-button" aria-label="关闭玩法">
+          ×
+        </button>
+        <p class="eyebrow">A FIELD GUIDE</p>
+        <h2>小岛漫游指南</h2>
+        <p class="scene-name">好奇心小岛 · The Curious Isle</p>
+        <p class="help-intro">
+          没有固定路线，好奇心就是你的指南针。
+        </p>
+        <dl>
+          <div>
+            <dt>环顾小岛</dt>
+            <dd>鼠标按住拖动 / 单指拖动，360° 旋转；视角俯仰有边界。</dd>
+          </div>
+          <div>
+            <dt>靠近风景</dt>
+            <dd>滚轮 / 双指捏合缩放，始终停留在舒适的观看范围。</dd>
+          </div>
+          <div>
+            <dt>自由行走</dt>
+            <dd>点击地面，或使用 WASD / 方向键。手机可按住左下方向按钮。</dd>
+          </div>
+          <div>
+            <dt>发现故事</dt>
+            <dd>
+              点击底部分类会立即打开故事，人物同时走向营地。点击岛上的营地或地图标记，则在到达后打开；自由走近微光，也能发现故事。
+            </dd>
+          </div>
+          <div>
+            <dt>切换世界</dt>
+            <dd>森屿、沙洲、浅海拥有不同风景，营地故事和你的位置保持不变。</dd>
+          </div>
+        </dl>
+        <p class="help-foot">
+          放心探索，小岛会为你守住边界。<br />按 Esc 可关闭详情或指南。
+        </p>
+        <button id="help-done" class="primary-button">知道了，出发 ↗</button>
+      </dialog>
+      <div id="fallback" hidden>
+        <h2>这座小岛需要 WebGL 支持</h2>
+        <p>仍可通过下方分类阅读内容。换用支持 WebGL 的浏览器即可自由漫游。</p>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
