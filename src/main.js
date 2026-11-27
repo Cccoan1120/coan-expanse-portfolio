@@ -1,6 +1,8 @@
 import "./style.css";
 import "./exhibits.css";
 import "./personal.css";
+import "./page-metadata.js";
+import "./island-tools.js";
 import { openContact } from "./contact.js";
 import { mountExhibit } from "./exhibits.js";
 import { posts } from "./life-views.js";
@@ -51,7 +53,6 @@ let island,
   musicPlaying = false,
   allCelebrated = false;
 
-document.title = `${profile.title} · ${profile.subtitle} | Coan Chen`;
 document.querySelector(".brand-wordmark").alt = `${profile.title} ${profile.subtitle}`;
 document.querySelector(".welcome h1").innerHTML =
   `欢迎来到<br /><span>${escapeHTML(profile.title)}<span class="title-dot">。</span></span>`;
@@ -64,7 +65,6 @@ document.querySelector(".welcome-identity").textContent = profile.identity;
 document.querySelector(".brand-slogan").textContent = profile.slogan;
 document.querySelector(".brand-slogan-english").textContent = profile.sloganEnglish;
 document.querySelector(".brand-signature").textContent = profile.signature;
-document.querySelector('meta[name="description"]').content = profile.intro.replace(/\s+/g, " ");
 $("world").setAttribute("aria-label", `${profile.title}三维浮岛场景`);
 $("camp-total").textContent = String(categories.length).padStart(2, "0");
 $("channel").innerHTML = '先来认识我 <span aria-hidden="true">↗</span>';
@@ -128,7 +128,7 @@ secondarySites.forEach((sec, sIdx) => {
   label.addEventListener("click", (event) => {
     lastTrigger = event.currentTarget;
     begin();
-    closeWork(false);
+    closeWork(false, false);
     previewDestination = -1;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (webglFailed || event.detail === 0 || reduced) {
@@ -149,7 +149,7 @@ secondarySites.forEach((sec, sIdx) => {
   dot.addEventListener("click", (event) => {
     lastTrigger = event.currentTarget;
     begin();
-    closeWork(false);
+    closeWork(false, false);
     previewDestination = -1;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (webglFailed || event.detail === 0 || reduced) {
@@ -260,13 +260,36 @@ updateBadges();
 
 function begin() {
   started = true;
+  island?.loadPlayerModel();
   document.body.classList.add("exploring");
   $("welcome").setAttribute("inert", "");
   $("walk-status").textContent =
     "点击地面自由漫步 · 拖动环顾全岛 · 点击工作台悬浮图标直达作品";
 }
 
-function closeWork(restoreFocus = true) {
+let readingLocation = false;
+let renderedLocation = "";
+
+function recordRoute(path, exploring = false) {
+  const url = new URL(path, location.origin);
+  url.search = location.search;
+  if (url.href !== location.href || Boolean(history.state?.exploring) !== exploring) {
+    const state = { exploring };
+    if (readingLocation) history.replaceState(state, "", url);
+    else history.pushState(state, "", url);
+  }
+  renderedLocation = location.href;
+  document.dispatchEvent(new CustomEvent("portfolio:route", { detail: { pathname: location.pathname } }));
+}
+
+function exhibitPath(module, slug, interest) {
+  if (module === "creations") return slug ? `/projects/${encodeURIComponent(slug)}` : "/projects";
+  const target = slug ? (module === "life" ? slug : `project-${slug}`)
+    : interest ? `interest-${interest}` : module;
+  return `/#${target}`;
+}
+
+function closeWork(restoreFocus = true, updateRoute = true) {
   const wasOpen = !$("work").hidden;
   $("work")
     .querySelectorAll("video")
@@ -282,6 +305,7 @@ function closeWork(restoreFocus = true) {
     if (lastTrigger?.isConnected) lastTrigger.focus({ preventScroll: true });
     else document.querySelector("#world canvas")?.focus({ preventScroll: true });
   }
+  if (wasOpen && updateRoute) recordRoute("/", true);
 }
 
 function openWork(i, slug, { keepWalking = false, countVisit = false } = {}) {
@@ -324,16 +348,13 @@ function openWork(i, slug, { keepWalking = false, countVisit = false } = {}) {
   requestAnimationFrame(() =>
     ($("blog-title") || $("work-title")).focus({ preventScroll: true }),
   );
-  const hash = slug
-    ? `#${c.id === "life" ? slug : `project-${slug}`}`
-    : `#${c.id === "creations" ? "projects" : c.id}`;
-  history.replaceState(null, "", `/${hash}`);
+  recordRoute(exhibitPath(c.id, slug));
 }
 
 function navigate(i, event) {
   lastTrigger = event?.currentTarget || document.activeElement;
   begin();
-  closeWork(false);
+  closeWork(false, false);
   previewDestination = -1;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (event?.currentTarget?.closest("#category-nav")) {
@@ -361,6 +382,7 @@ document
 
 $("explore").addEventListener("click", () => {
   begin();
+  recordRoute("/", true);
   document.querySelector("#world canvas")?.focus();
 });
 $("close-work").addEventListener("click", () => closeWork());
@@ -372,17 +394,18 @@ $("overview").addEventListener("click", () => {
   island?.overview();
   $("walk-status").textContent = `全岛视角 · ${categories.length} 处地标与盘山小路，随心出发`;
 });
-$("home").addEventListener("click", () => {
+function showWelcome() {
   previewDestination = -1;
-  closeWork(false);
+  closeWork(false, false);
   island?.stop();
   island?.overview();
   started = false;
   document.body.classList.remove("exploring");
   $("welcome").removeAttribute("inert");
   $("welcome").scrollTop = 0;
-  history.replaceState(null, "", "/");
-});
+  recordRoute("/");
+}
+$("home").addEventListener("click", showWelcome);
 
 function showAbout() {
   previewDestination = -1;
@@ -482,12 +505,32 @@ cameraModeBtn?.addEventListener("click", () => {
 
 const photoFrame = $("photo-frame");
 let photoPoseIdx = 0;
+let photoTrigger;
+let photoBackground = [];
 function togglePhotoMode(on) {
-  if (!photoFrame) return;
+  if (!photoFrame || !island) return;
   const enable = on === undefined ? photoFrame.hidden : Boolean(on);
+  if (enable === !photoFrame.hidden) return;
   photoFrame.hidden = !enable;
   document.body.classList.toggle("photo-mode", enable);
-  if (enable) closeWork(false);
+  if (enable) {
+    photoTrigger = document.activeElement;
+    closeWork(false);
+    photoBackground = Array.from($("app").children).filter(el =>
+      !el.inert && el !== photoFrame && el !== $("world") && el !== $("toast"));
+    photoBackground.forEach(el => { el.inert = true; });
+    $("photo-save").focus({ preventScroll: true });
+  } else {
+    photoBackground.forEach(el => { el.inert = false; });
+    photoBackground = [];
+    const toolsToggle = $("island-tools-toggle");
+    const canRestore = photoTrigger?.getClientRects().length && photoTrigger !== document.body
+      && getComputedStyle(photoTrigger).visibility !== "hidden";
+    let target = $("photo-mode-btn");
+    if (toolsToggle?.getClientRects().length) target = toolsToggle;
+    if (canRestore) target = photoTrigger;
+    target.focus({ preventScroll: true });
+  }
 }
 $("photo-mode-btn")?.addEventListener("click", () => togglePhotoMode(true));
 $("photo-exit")?.addEventListener("click", () => togglePhotoMode(false));
@@ -618,6 +661,7 @@ document.querySelectorAll(".touch-pad button").forEach((b) => {
 
 try {
   island = createIsland($("world"), {
+    initialSparks: collectedSparks,
     onReady: () => {
       $("loading").classList.add("loaded");
       setTimeout(() => ($("loading").hidden = true), 850);
@@ -713,7 +757,9 @@ try {
   $("loading").hidden = true;
   $("fallback").hidden = false;
   $("camp-labels").hidden = true;
-  document.querySelector(".avatar-actions").hidden = true;
+  $("island-tools-toggle").hidden = true;
+  document.querySelector(".island-tools").hidden = true;
+  document.querySelector(".touch-pad").hidden = true;
 }
 
 function readLocation() {
@@ -724,15 +770,22 @@ function readLocation() {
     return;
   }
   const path = location.pathname.replace(/\/$/, "");
-  if (path === "/projects") hash = "projects";
-  else if (path.startsWith("/projects/")) hash = `project-${path.slice(10)}`;
+  if (path === "/projects" && !hash) hash = "projects";
+  else if (path.startsWith("/projects/") && !hash) hash = `project-${path.slice(10)}`;
   else if (path === "/life" && !hash) hash = "life";
   if (hash === "contact" || hash === "about") {
+    closeWork(false, false);
     showAbout();
     return;
   }
-  if (hash === "home") {
-    $("home").click();
+  if (hash === "home" || (!path && !hash)) {
+    if (!hash && history.state?.exploring) {
+      previewDestination = -1;
+      island?.stop();
+      closeWork(false, false);
+      begin();
+      recordRoute("/", true);
+    } else showWelcome();
     return;
   }
   if (
@@ -750,14 +803,8 @@ function readLocation() {
   if (hash.startsWith("interest-")) {
     const life = categories.findIndex((c) => c.id === "life");
     if (life >= 0) {
-      openWork(life);
-      const index = categories[life].interests?.findIndex(
-        (interest) => interest.id === hash.slice(9),
-      );
-      if (index >= 0)
-        $("work-sections")
-          .querySelector(`[data-pick="interest"][data-index="${index}"]`)
-          ?.click();
+      const interest = categories[life].interests?.find(item => item.id === hash.slice(9));
+      openWork(life, interest ? hash : undefined);
       return;
     }
   }
@@ -772,16 +819,27 @@ function readLocation() {
   const moduleIndex = categories.findIndex((c) => c.id === category);
   if (moduleIndex >= 0) openWork(moduleIndex);
 }
-window.addEventListener("hashchange", readLocation);
+function restoreLocation() {
+  readingLocation = true;
+  try {
+    if (!photoFrame.hidden) togglePhotoMode(false);
+    document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+    readLocation();
+    renderedLocation = location.href;
+  } finally {
+    readingLocation = false;
+  }
+}
+window.addEventListener("popstate", restoreLocation);
+window.addEventListener("hashchange", () => {
+  if (location.href !== renderedLocation) restoreLocation();
+});
+$("contact-dialog").addEventListener("close", () => {
+  if (!location.hash.match(/^#(contact|about)$/) || $("contact-dialog").open) return;
+  recordRoute("/", started);
+});
 document.addEventListener("portfolio:selection", (event) => {
   const { slug, module, interest } = event.detail;
-  const hash = slug
-    ? module === "life"
-      ? slug
-      : `project-${slug}`
-    : interest
-      ? `interest-${interest}`
-      : module;
-  history.replaceState(null, "", `/#${hash}`);
+  recordRoute(exhibitPath(module, slug, interest));
 });
-readLocation();
+restoreLocation();

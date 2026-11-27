@@ -425,7 +425,7 @@ test('Deep links, legacy project/life addresses and reduced motion', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ready(page, '/projects/mine');
   await expect(page.locator('.project-cover h3')).toHaveText('Mine');
-  await expect(page).toHaveURL(/#project-mine$/);
+  await expect(page).toHaveURL(/\/projects\/mine$/);
   await ready(page, '/#project-e-companion');
   await expect(page.locator('.journal-cover h3')).toHaveText('E 小伴');
   await expect(page.locator('.ex-metrics')).toContainText('方案测算');

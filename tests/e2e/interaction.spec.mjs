@@ -7,6 +7,31 @@ async function explore(page) {
   await page.locator('#explore').click();
 }
 
+test('Reading the resume skips the avatar download; entering the island selects the device model', async ({ page }, testInfo) => {
+  const requested = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.glb')) requested.push(path);
+  });
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden();
+  await page.locator('#channel').click();
+  const resume = page.locator('#contact-dialog a[download]');
+  const pdf = await page.request.get(await resume.getAttribute('href'));
+  expect(pdf.headers()['content-type']).toMatch(/^application\/pdf/);
+  expect(requested).toEqual([]);
+  await page.locator('#close-contact').click();
+  const path = testInfo.project.name === 'mobile' ? '/assets/coan-mobile.glb' : '/assets/coan.glb';
+  const received = page.waitForResponse(response => new URL(response.url()).pathname === path);
+  await page.locator('#explore').click();
+  const model = await received;
+  expect(model.ok()).toBe(true);
+  const bytes = await model.body();
+  expect(bytes.toString('ascii', 0, 4)).toBe('glTF');
+  if (testInfo.project.name === 'mobile') expect(bytes.length).toBeLessThan(1.1e6);
+  expect(requested).toEqual([path]);
+});
+
 test('Avatar click, accessible actions and Space work without position drift; walking interrupts', async ({ page }) => {
   await explore(page);
   const world = page.locator('#world');

@@ -1170,6 +1170,7 @@ export function createIsland(
     depthWrite: false,
   });
   CURIOSITY_SPARKS.forEach((sp, i) => {
+    if (collectedSet.has(sp.id)) return;
     const sy = groundHeight(...sp.position);
     const holder = group(propRoot, [sp.position[0], sy, sp.position[1]]);
     const crystal = new T.Mesh(sparkCrystalGeo, sparkCrystalMat);
@@ -1181,7 +1182,6 @@ export function createIsland(
     halo.position.y = 0.08;
     halo.userData.sparkId = sp.id;
     holder.add(halo);
-    holder.visible = !collectedSet.has(sp.id);
     sparkEntries.push({ sp, holder, crystal, halo, phase: i * 0.9, burst: 0 });
   });
 
@@ -1270,7 +1270,7 @@ export function createIsland(
   const secondaryLabels = [...document.querySelectorAll(".landmark-label")];
 
   // Player avatar + night headlamp SpotLight, soft PointLight & soft-edge Fresnel volumetric shader beam.
-  const player = makeHiker();
+  const player = makeHiker({ deferModel: true });
   scene.add(player);
   const headlamp = new T.SpotLight("#ffe8b0", 0, 14, Math.PI * 0.24, 0.65, 1.35);
   headlamp.position.set(0, 2.12, 0.44);
@@ -1932,6 +1932,7 @@ export function createIsland(
   }
 
   const api = {
+    loadPlayerModel: player.userData.loadModel,
     travelTo,
     travelToSecondary,
     focusLandmark: (index) => {
@@ -2190,12 +2191,12 @@ export function createIsland(
 
     // Collectible Curiosity Sparks proximity pickup + gentle floating spin!
     sparkEntries.forEach((entry) => {
-      if (!entry.holder.visible) return;
+      if (!entry.holder.parent) return;
       if (entry.burst > 0) {
         entry.burst = Math.max(0, entry.burst - dt * 2.4);
         entry.crystal.position.y += dt * 2.8;
         entry.crystal.scale.setScalar(0.3 + entry.burst * 1.4);
-        if (entry.burst === 0) entry.holder.visible = false;
+        if (entry.burst === 0) entry.holder.removeFromParent();
         return;
       }
       if (!reduced.matches) {
@@ -2208,7 +2209,7 @@ export function createIsland(
         Math.hypot(playerPosition[0] - entry.sp.position[0], playerPosition[1] - entry.sp.position[1]) < 1.35
       ) {
         collectedSet.add(entry.sp.id);
-        if (reduced.matches) entry.holder.visible = false;
+        if (reduced.matches) entry.holder.removeFromParent();
         else entry.burst = 1;
         onCollectSpark?.(entry.sp, collectedSet.size, CURIOSITY_SPARKS.length);
       }

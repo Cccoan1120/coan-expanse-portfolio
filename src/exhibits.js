@@ -58,12 +58,13 @@ export function mountExhibit(host, id, slug, { entering = false } = {}) {
     host.innerHTML = '<article class="award-card story-enter"><h3>暂无展示内容</h3></article>';
     return;
   }
-  if (!states.has(id)) states.set(id, { item: module.kind === 'gallery' ? -1 : 0, chapter: 0, post: -1, tripOpen: false });
+  if (!states.has(id) || entering) states.set(id, { item: module.kind === 'gallery' ? -1 : 0, chapter: 0, post: -1, tripOpen: false });
   const state = states.get(id);
   const requested = slug ? module.items.findIndex(item => item.slug === slug) : -1;
   if (requested >= 0) { state.item = requested; state.chapter = 0; state.photo = 0; state.tripOpen = true; state.post = -1; }
   const interests = module.kind === 'gallery' ? module.interests : null;
   if (interests?.length) {
+    if (slug?.startsWith('interest-')) state.interest = interests.findIndex(interest => interest.id === slug.slice(9));
     const requestedPost = slug?.startsWith('blog-') ? posts.findIndex(post => `blog-${post.slug}` === slug) : -1;
     if (requestedPost >= 0) { state.interest = interests.findIndex(interest => interest.id === 'journal'); state.post = requestedPost; }
     if (requested >= 0) state.interest = interests.findIndex(interest => interest.id === module.items[requested].interest);

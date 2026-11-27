@@ -5,14 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#dce9f2" />
     <link rel="icon" type="image/png" href="/assets/coans-isle-icon.png" />
-    <meta
-      name="description"
-      content="你好，我是陈宵瀚。这里是我浮在云海之上的好奇心小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。"
-    />
-    <meta property="og:title" content="宵瀚浮屿 · Coan's Isle | Coan Chen" />
-    <meta property="og:description" content="世界动荡，我不摇晃。来逛逛陈宵瀚浮在云海之上的好奇心小岛。" />
-    <meta property="og:image" content="/assets/og-island.webp" />
-    <title>宵瀚浮屿 · Coan's Isle | Coan Chen</title>
+    <!-- page metadata -->
+    <!-- /page metadata -->
   </head>
   <body data-theme="dawn">
     <main id="app">
@@ -174,7 +168,8 @@
         <details id="wechat-details"><summary>微信</summary><img src="/assets/wechat-qr.jpg" alt="陈宵瀚的微信二维码" width="240" height="240" loading="lazy" /></details>
         <details id="honors"><summary>获奖经历</summary><ul id="honors-list"></ul></details>
       </dialog>
-      <aside class="island-tools">
+      <button id="island-tools-toggle" class="overview-button" type="button" aria-controls="island-tools" aria-expanded="false">漫游工具</button>
+      <aside id="island-tools" class="island-tools" aria-label="漫游工具">
         <div class="avatar-actions" role="group" aria-label="人物互动">
           <button data-avatar-action="wave" aria-label="让小人敬礼打招呼">敬礼</button>
           <button data-avatar-action="jump" aria-label="让小人跳跃">跳跃</button>

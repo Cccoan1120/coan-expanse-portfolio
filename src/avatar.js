@@ -5,21 +5,21 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
-const COAN_GLB_URL = "/assets/coan.glb";
 const TARGET_HEIGHT = 2.38;
-let sharedGlbPromise = null;
+const modelAssets = new Map();
 
 function loadCoanGlbAsset() {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  if (!sharedGlbPromise) {
+  const smallScreen = window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+  const url = smallScreen ? "/assets/coan-mobile.glb" : "/assets/coan.glb";
+  if (!modelAssets.has(url)) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    sharedGlbPromise = loader.loadAsync(COAN_GLB_URL).catch((err) => {
-      console.warn("Could not load coan.glb, keeping procedural fallback:", err);
+    modelAssets.set(url, loader.loadAsync(url).catch((err) => {
+      console.warn(`Could not load ${url}, keeping procedural fallback:`, err);
       return null;
-    });
+    }));
   }
-  return sharedGlbPromise;
+  return modelAssets.get(url);
 }
 
 const _tmpAxis = new T.Vector3();
@@ -643,7 +643,7 @@ function makeSneaker(leg) {
   rounded(leg, palette.sneakerSole, [0, -1.06, 0.068], [0.295, 0.082, 0.468], 0.03);
 }
 
-export function makeHiker() {
+export function makeHiker({ deferModel = false } = {}) {
   const root = new T.Group(),
     fallback = group(root, [0, 0, 0]),
     body = group(fallback, [0, 1.23, 0]);
@@ -872,7 +872,10 @@ export function makeHiker() {
     ready: Promise.resolve(false),
   };
 
-  if (typeof window !== "undefined") {
+  let modelRequested = false;
+  root.userData.loadModel = () => {
+    if (modelRequested || typeof window === "undefined") return root.userData.ready;
+    modelRequested = true;
     root.userData.ready = loadCoanGlbAsset().then((gltf) => {
       if (!gltf) return false;
       const model = SkeletonUtils.clone(gltf.scene);
@@ -978,7 +981,9 @@ export function makeHiker() {
       };
       return true;
     });
-  }
+    return root.userData.ready;
+  };
+  if (!deferModel) root.userData.loadModel();
 
   return root;
 }
