@@ -6,9 +6,10 @@ import {
   animateHiker,
   makeHiker,
   setHikerHat,
+  setHikerHeadlamp,
 } from "./avatar.js";
 import { categories, themes } from "./content.js";
-import { buildLandmark } from "./landmarks.js";
+import { buildLandmark, buildPostbox } from "./landmarks.js";
 import {
   CAMERA_LIMITS,
   SPAWN,
@@ -19,19 +20,25 @@ import {
 } from "./navigation.js";
 import {
   ball,
+  blossomTree,
   climbingCliff,
   cloudCluster,
   cyl,
+  displacedIco,
   group,
+  hangingVine,
   mat,
   mesh,
   pine,
   rock,
   rod,
   roundTree,
+  roundedBlock,
   torus,
   trailPost,
+  withWindSway,
 } from "./models.js";
+import { CURIOSITY_SPARKS } from "./sparks.js";
 import {
   CLIFF,
   PEAK,
@@ -46,6 +53,11 @@ import {
   smoothstep,
   trailInfo,
 } from "./terrain.js";
+
+const POSTBOX_POS = [2.6, 5.2];
+const WF_ANGLE = Math.atan2(1.65, 13.65);
+const WF_EDGE_R = outlineRadius(WF_ANGLE);
+const WF_LIP = [Math.cos(WF_ANGLE) * WF_EDGE_R, Math.sin(WF_ANGLE) * WF_EDGE_R];
 
 export { groundHeight };
 
@@ -90,20 +102,23 @@ export function buildObstacleMap() {
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * TAU + (random() - 0.5) * 0.16;
     const edge = outlineRadius(a);
-    const band = i % 3 === 0 ? 0.56 + random() * 0.24 : 0.77 + random() * 0.17;
+    const band = i % 3 === 0 ? 0.56 + random() * 0.22 : 0.76 + random() * 0.14;
     const r = edge * band;
     const x = Math.cos(a) * r,
       z = Math.sin(a) * r;
     if (Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 1.2) continue;
+    if (Math.hypot(x - WF_LIP[0], z - WF_LIP[1]) < 2.4) continue;
     if (Math.hypot(x - CLIFF.x, z - CLIFF.z) < CLIFF.r + 1.2) continue;
     if (Math.hypot(x - PEAK.x, z - PEAK.z) < PEAK.flat + 0.65) continue;
     if (Math.hypot(x - SPAWN[0], z - SPAWN[1]) < 2.2) continue;
     if (
       Math.hypot(x - EDGE_SEAT.seat[0], z - EDGE_SEAT.seat[1]) < 2.6 ||
-      Math.hypot(x - EDGE_SEAT.approach[0], z - EDGE_SEAT.approach[1]) < 2.2
+      Math.hypot(x - EDGE_SEAT.approach[0], z - EDGE_SEAT.approach[1]) < 2.2 ||
+      Math.hypot(x - POSTBOX_POS[0], z - POSTBOX_POS[1]) < 2.0
     )
       continue;
     if (trailInfo(x, z).d < TRAIL_HALF_WIDTH + 0.85) continue;
+    if (trees.some((t) => Math.hypot(x - t.x, z - t.z) < 2.25)) continue;
     if (
       allSites.some(
         (c) =>
@@ -117,8 +132,8 @@ export function buildObstacleMap() {
       x,
       z,
       r: 0.4,
-      scale: (mw > 0.25 ? 0.68 : 0.76) + random() * 0.42,
-      kind: mw > 0.18 || i % 3 === 0 ? "pine" : "round",
+      scale: (mw > 0.25 ? 0.68 : 0.76) + random() * 0.44,
+      kind: mw > 0.18 || i % 3 === 0 ? "pine" : i % 8 === 1 ? "blossom" : "round",
     });
   }
   return {
@@ -126,6 +141,7 @@ export function buildObstacleMap() {
     obstacles: [
       { ...POOL, r: POOL.r + 0.25 },
       { ...CLIFF, r: CLIFF.r + 0.15 },
+      { x: POSTBOX_POS[0], z: POSTBOX_POS[1], r: 0.55 },
       ...categories.map((c, i) => ({
         x: c.position[0],
         z: c.position[1],
@@ -246,16 +262,19 @@ function paintTerrain(geo, themeData) {
 }
 
 function buildUndersideGeometry() {
-  const sectors = 60;
+  const sectors = 64;
+  // Stratified geological tiers: turf rim -> topsoil -> light sandstone -> dark basalt -> pale bedrock -> spire tip.
   const levels = [
-    { scale: 0.996, y: 0.0, jitter: 0.0 },
-    { scale: 0.975, y: -1.1, jitter: 0.28 },
-    { scale: 0.84, y: -2.8, jitter: 0.56 },
-    { scale: 0.62, y: -4.9, jitter: 0.62 },
-    { scale: 0.36, y: -7.1, jitter: 0.45 },
-    { scale: 0.14, y: -8.6, jitter: 0.2 },
+    { scale: 0.996, y: 0.0, jitter: 0.0, band: 0 },
+    { scale: 0.988, y: -0.75, jitter: 0.22, band: 1 },
+    { scale: 0.91, y: -2.1, jitter: 0.48, band: 2 },
+    { scale: 0.75, y: -3.9, jitter: 0.66, band: 3 },
+    { scale: 0.54, y: -6.0, jitter: 0.58, band: 4 },
+    { scale: 0.28, y: -8.1, jitter: 0.34, band: 5 },
+    { scale: 0.12, y: -9.4, jitter: 0.16, band: 6 },
   ];
   const verts = [],
+    bandTags = [],
     indices = [];
   for (let l = 0; l < levels.length; l++) {
     const lv = levels[l];
@@ -271,12 +290,14 @@ function buildUndersideGeometry() {
       const y =
         l === 0
           ? groundHeight(Math.cos(a) * baseR, Math.sin(a) * baseR) - 0.04
-          : lv.y + crag * 0.45;
+          : lv.y + crag * 0.42;
       verts.push(x, y, z);
+      bandTags.push(lv.band);
     }
   }
   const tipIndex = levels.length * sectors;
-  verts.push(0.2, -9.4, -0.3);
+  verts.push(0.25, -10.2, -0.35);
+  bandTags.push(6);
   for (let l = 0; l < levels.length - 1; l++) {
     for (let i = 0; i < sectors; i++) {
       const next = (i + 1) % sectors;
@@ -293,11 +314,33 @@ function buildUndersideGeometry() {
   }
   const indexed = new T.BufferGeometry();
   indexed.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+  indexed.setAttribute("aBand", new T.Float32BufferAttribute(bandTags, 1));
   indexed.setIndex(indices);
   const flat = indexed.toNonIndexed();
+  flat.setAttribute(
+    "color",
+    new T.Float32BufferAttribute(new Float32Array(flat.attributes.position.count * 3), 3),
+  );
   flat.computeVertexNormals();
   indexed.dispose();
   return flat;
+}
+
+function paintUnderside(geo, themeData) {
+  const bands = geo.attributes.aBand;
+  const col = geo.attributes.color;
+  const turf = new T.Color(themeData.grassLow);
+  const soil = new T.Color(themeData.trunkColor).lerp(new T.Color(themeData.cliffColor), 0.35);
+  const rockLight = new T.Color(themeData.rockColor);
+  const rockMid = new T.Color(themeData.cliffColor);
+  const rockDark = new T.Color(themeData.cliffColor).multiplyScalar(0.76);
+  const paletteBands = [turf, soil, rockLight, rockDark, rockMid, rockLight, rockDark];
+  for (let i = 0; i < bands.count; i++) {
+    const b = Math.min(paletteBands.length - 1, Math.round(bands.getX(i)));
+    const c = paletteBands[b];
+    col.setXYZ(i, c.r, c.g, c.b);
+  }
+  col.needsUpdate = true;
 }
 
 function buildMiniIslet(grassMat, rockMat, pineMat, trunkMat, scale = 1, seed = 1) {
@@ -331,6 +374,10 @@ export function createIsland(
     onSelectProject,
     onArriveSecondary,
     onHatChange,
+    initialSparks = [],
+    onCollectSpark,
+    onProximityInteract,
+    onInteract,
   } = {},
 ) {
   const isMobile = innerWidth < 700;
@@ -501,42 +548,99 @@ export function createIsland(
   land.receiveShadow = true;
   scene.add(land);
 
+  const undersideGeo = buildUndersideGeometry();
+  paintUnderside(undersideGeo, themes.dawn);
   const cliffMat = new T.MeshStandardMaterial({
-    color: themes.dawn.cliffColor,
+    vertexColors: true,
     roughness: 0.94,
     flatShading: true,
     side: T.DoubleSide,
   });
-  const underside = new T.Mesh(buildUndersideGeometry(), cliffMat);
+  const cliffSolidMat = new T.MeshStandardMaterial({
+    color: themes.dawn.cliffColor,
+    roughness: 0.94,
+    flatShading: true,
+  });
+  const underside = new T.Mesh(undersideGeo, cliffMat);
   underside.receiveShadow = false;
   underside.castShadow = false;
   scene.add(underside);
+
+  // Secondary rocky stalactites & drifting boulder fragments under the island rim.
+  for (const [sx, sy, sz, rad, h] of [
+    [-5.8, -5.8, 3.6, 1.35, 3.8],
+    [5.2, -5.6, -2.4, 1.15, 3.4],
+  ]) {
+    const subCone = new T.ConeGeometry(rad, h, 7);
+    subCone.rotateX(Math.PI);
+    const sm = mesh(scene, subCone, cliffSolidMat, [sx, sy, sz]);
+    sm.castShadow = false;
+    sm.receiveShadow = false;
+  }
 
   const rootGroup = new T.Group();
   const rootMat = new T.MeshStandardMaterial({
     color: themes.dawn.trunkColor,
     roughness: 0.92,
   });
+  const vineLeafMat = new T.MeshStandardMaterial({
+    color: themes.dawn.grassLow,
+    vertexColors: true,
+    roughness: 0.9,
+  });
   const rngRoot = randFactory(311);
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU + rngRoot() * 0.22;
-    const r = outlineRadius(a) * (0.9 + rngRoot() * 0.06);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + rngRoot() * 0.22;
+    const r = outlineRadius(a) * (0.91 + rngRoot() * 0.05);
     const x = Math.cos(a) * r,
       z = Math.sin(a) * r;
-    const yTop = groundHeight(x, z) - 0.55;
-    const len = 1.3 + rngRoot() * 2.1;
-    const vine = rod(
+    const yTop = groundHeight(x, z) - 0.45;
+    const len = 1.4 + rngRoot() * 2.2;
+    hangingVine(
       rootGroup,
-      rootMat,
       [x, yTop, z],
-      [x * 0.96, yTop - len, z * 0.96],
-      0.04 + rngRoot() * 0.03,
+      [x * 0.92, yTop - len, z * 0.92],
+      0.036 + rngRoot() * 0.025,
+      rootMat,
+      i % 2 === 0 ? vineLeafMat : null,
+      i + 1,
     );
-    vine.castShadow = false;
   }
   scene.add(rootGroup);
 
-  // High-altitude spring pool, stream, and waterfall into the clouds.
+  // Small detached cliff pebbles orbiting gently right beneath the rim.
+  const rimPebbles = [];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.55;
+    const r = outlineRadius(a) + 0.75 + (i % 2) * 0.35;
+    const y = -2.2 - (i % 3) * 1.1;
+    const peb = new T.Mesh(displacedIco(0.26 + (i % 3) * 0.08, 1, 0.78, i + 4), cliffSolidMat);
+    peb.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    peb.userData = { baseY: y, phase: i * 1.3 };
+    peb.castShadow = false;
+    scene.add(peb);
+    rimPebbles.push(peb);
+  }
+
+  // High-altitude spring pool with animated water ripples & shoreline foam ring!
+  const poolShaderMat = new T.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new T.Color(themes.dawn.poolColor) },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
+      void main(){
+        vec2 c = vUv - 0.5;
+        float d = length(c) * 2.0;
+        float ring = sin(d * 20.0 - uTime * 3.0) * 0.5 + 0.5;
+        float shore = smoothstep(0.84, 0.98, d);
+        vec3 col = mix(uColor * 0.92, vec3(1.0), ring * 0.18 + shore * 0.65);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
   const poolMat = new T.MeshStandardMaterial({
     color: themes.dawn.poolColor,
     roughness: 0.18,
@@ -545,16 +649,16 @@ export function createIsland(
   const poolY = groundHeight(POOL.x, POOL.z) + 0.14;
   const pool = mesh(
     scene,
-    new T.CircleGeometry(POOL.r * 1.05, 36).rotateX(-Math.PI / 2),
-    poolMat,
+    new T.CircleGeometry(POOL.r * 1.08, 36).rotateX(-Math.PI / 2),
+    poolShaderMat,
     [POOL.x, poolY, POOL.z],
   );
   pool.castShadow = false;
 
   const streamPts = [
     new T.Vector3(POOL.x + 0.4, poolY + 0.02, POOL.z + 0.4),
-    new T.Vector3(10.4, groundHeight(10.4, -0.5) + 0.06, -0.5),
-    new T.Vector3(12.6, groundHeight(12.6, 1.35) + 0.05, 1.35),
+    new T.Vector3(10.6, groundHeight(10.6, -0.4) + 0.06, -0.4),
+    new T.Vector3(13.2, groundHeight(13.2, 1.45) + 0.05, 1.45),
   ];
   const streamMesh = new T.Mesh(
     new T.TubeGeometry(new T.CatmullRomCurve3(streamPts), 18, 0.36, 6, false),
@@ -593,11 +697,14 @@ export function createIsland(
         gl_FragColor = vec4(c, (0.64 + foam * 0.32) * edge * fade);
       }`,
   });
-  const wfYTop = groundHeight(12.6, 1.35) + 0.06;
+  const wfR = WF_EDGE_R + 0.18;
+  const wfX = Math.cos(WF_ANGLE) * wfR;
+  const wfZ = Math.sin(WF_ANGLE) * wfR;
+  const wfYTop = groundHeight(...WF_LIP) + 0.02;
   const wfHeight = wfYTop - -11.8;
   const waterfall = new T.Mesh(new T.PlaneGeometry(1.3, wfHeight, 6, 18), waterfallMat);
-  waterfall.position.set(13.05, wfYTop - wfHeight * 0.5, 1.55);
-  waterfall.rotation.y = Math.PI * 0.36;
+  waterfall.position.set(wfX, wfYTop - wfHeight * 0.5, wfZ);
+  waterfall.rotation.y = Math.PI * 0.5 - WF_ANGLE;
   scene.add(waterfall);
 
   const cloudPuffMat = new T.MeshStandardMaterial({
@@ -607,23 +714,66 @@ export function createIsland(
     roughness: 0.96,
   });
   const mistPuffs = [];
+  // Waterfall base mist cluster directly beneath the cascade.
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
     const puff = ball(
       scene,
       cloudPuffMat,
-      [13.35 + Math.cos(a) * 0.75, -11.35 + (i % 2) * 0.36, 1.7 + Math.sin(a) * 0.75],
+      [wfX + 0.25 + Math.cos(a) * 0.75, -11.35 + (i % 2) * 0.36, wfZ + 0.15 + Math.sin(a) * 0.75],
       [1.05, 0.62, 1.05],
     );
+    puff.userData.baseScale = [1.05, 0.62, 1.05];
     puff.castShadow = false;
     puff.receiveShadow = false;
     mistPuffs.push(puff);
   }
+  // Translucent fine lip foam ripples right at the cliff overhang (kept small, separate from mistPuffs).
+  const lipFoamMat = new T.MeshStandardMaterial({
+    color: "#eef9fc",
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.55,
+    depthWrite: false,
+  });
+  const lipFoams = [];
+  for (let i = 0; i < 3; i++) {
+    const tangentX = -Math.sin(WF_ANGLE) * (i - 1) * 0.26;
+    const tangentZ = Math.cos(WF_ANGLE) * (i - 1) * 0.26;
+    const splash = ball(
+      scene,
+      lipFoamMat,
+      [wfX - Math.cos(WF_ANGLE) * 0.08 + tangentX, wfYTop - 0.1, wfZ - Math.sin(WF_ANGLE) * 0.08 + tangentZ],
+      [0.2, 0.12, 0.2],
+    );
+    splash.userData.baseScale = [0.2, 0.12, 0.2];
+    splash.castShadow = false;
+    splash.receiveShadow = false;
+    lipFoams.push(splash);
+  }
 
-  // Theme-reactive shared scenery materials.
-  const pineMat = new T.MeshStandardMaterial({ color: themes.dawn.pineColor, roughness: 0.88 });
-  const treeMatA = new T.MeshStandardMaterial({ color: themes.dawn.treeColors[0], roughness: 0.88 });
-  const treeMatB = new T.MeshStandardMaterial({ color: themes.dawn.treeColors[1], roughness: 0.88 });
+  // Theme-reactive shared scenery materials with gentle diorama wind sway.
+  const windUniform = { value: 0 };
+  const makeCanopyMat = (color, strength = 0.055) =>
+    withWindSway(
+      new T.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.88 }),
+      windUniform,
+      strength,
+    );
+  const pineMat = makeCanopyMat(themes.dawn.pineColor, 0.045);
+  const treeMatA = makeCanopyMat(themes.dawn.treeColors[0], 0.06);
+  const treeMatB = makeCanopyMat(themes.dawn.treeColors[1], 0.06);
+  const blossomMat = makeCanopyMat(themes.dawn.blossomColor, 0.055);
+  const tuftMatA = withWindSway(
+    new T.MeshStandardMaterial({ color: themes.dawn.treeColors[0], roughness: 0.88 }),
+    windUniform,
+    0.045,
+  );
+  const tuftMatB = withWindSway(
+    new T.MeshStandardMaterial({ color: themes.dawn.treeColors[1], roughness: 0.88 }),
+    windUniform,
+    0.045,
+  );
   const rockMat = new T.MeshStandardMaterial({ color: themes.dawn.rockColor, roughness: 0.92, flatShading: true });
   const flowerMats = themes.dawn.flowerColors.map(
     (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.82 }),
@@ -635,41 +785,87 @@ export function createIsland(
     roughness: 0.35,
   });
 
-  // Static merged scenery.
+  // Static merged scenery + individually fadeable tree canopies for close-up occlusion fade!
   const { trees, obstacles } = buildObstacleMap();
   const secondarySites = getSecondarySites();
   const scenery = new T.Group();
   scene.add(scenery);
+  const treeCanopies = [];
+  const treePosVec = new T.Vector3();
 
-  trees.forEach((t) => {
+  trees.forEach((t, idx) => {
     const y = groundHeight(t.x, t.z);
-    if (t.kind === "pine") pine(scenery, t.x, y - 0.05, t.z, t.scale, pineMat, rootMat);
-    else roundTree(scenery, t.x, y - 0.05, t.z, t.scale, [treeMatA, treeMatB], rootMat);
+    const kindRole = t.kind === "pine" ? "pine" : t.kind === "blossom" ? "blossom" : idx % 2 === 0 ? "treeA" : "treeB";
+    const baseColor =
+      kindRole === "pine"
+        ? themes.dawn.pineColor
+        : kindRole === "blossom"
+          ? themes.dawn.blossomColor
+          : kindRole === "treeA"
+            ? themes.dawn.treeColors[0]
+            : themes.dawn.treeColors[1];
+    // Each tree gets a lightweight material clone sharing the exact same wind shader cache key so opacity can fade independently!
+    const canopyMat = makeCanopyMat(baseColor, kindRole === "pine" ? 0.045 : 0.06);
+    const treeGroup =
+      t.kind === "pine"
+        ? pine(scene, t.x, y - 0.05, t.z, t.scale, canopyMat, rootMat, idx)
+        : t.kind === "blossom"
+          ? blossomTree(scene, t.x, y - 0.05, t.z, t.scale, canopyMat, rootMat, idx)
+          : roundTree(scene, t.x, y - 0.05, t.z, t.scale, canopyMat, rootMat, idx);
+    treeCanopies.push({
+      group: treeGroup,
+      canopy: treeGroup.userData.canopy,
+      mat: canopyMat,
+      role: kindRole,
+      pos: new T.Vector3(t.x, y + 2.0 * t.scale, t.z),
+      radius: 1.35 * t.scale,
+      opacity: 1,
+    });
   });
 
-  climbingCliff(scenery, CLIFF.x, groundHeight(CLIFF.x, CLIFF.z) - 0.2, CLIFF.z, cliffMat);
+  climbingCliff(scenery, CLIFF.x, groundHeight(CLIFF.x, CLIFF.z) - 0.2, CLIFF.z, cliffSolidMat);
 
+  // Curated rocky diorama outcrops instead of uniform perimeter pebbles!
   const rngRock = randFactory(217);
-  for (let i = 0; i < 38; i++) {
-    const a = (i / 38) * TAU + rngRock() * 0.1;
-    const r = outlineRadius(a) * (0.91 + rngRock() * 0.05);
-    const x = Math.cos(a) * r,
-      z = Math.sin(a) * r;
-    const s = 0.26 + rngRock() * 0.34;
-    if (Math.hypot(x - EDGE_SEAT.seat[0], z - EDGE_SEAT.seat[1]) < 2.4) continue;
-    const m = rock(scenery, rockMat, [x, groundHeight(x, z) + s * 0.15, z], [s * 1.1, s * 0.58, s * 0.9]);
-    m.rotation.set(i * 0.7, i * 0.5, 0.2);
+  for (const a of [0.55, 2.25, 3.35, 4.35, 5.45]) {
+    const r = outlineRadius(a) * 0.92;
+    const cx = Math.cos(a) * r,
+      cz = Math.sin(a) * r;
+    if (Math.hypot(cx - EDGE_SEAT.seat[0], cz - EDGE_SEAT.seat[1]) < 2.6) continue;
+    for (let j = 0; j < 3; j++) {
+      const ox = cx + (j - 1) * 0.34,
+        oz = cz + Math.sin(j * 2.1 + a) * 0.28;
+      const s = j === 1 ? 0.44 : 0.25 + rngRock() * 0.14;
+      const m = new T.Mesh(displacedIco(1, 1, 0.65, j + a * 3), rockMat);
+      m.position.set(ox, groundHeight(ox, oz) + s * 0.16, oz);
+      m.scale.set(s * 1.15, s * 0.72, s * 0.95);
+      m.rotation.set(j * 0.5, a + j, 0.15);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      scenery.add(m);
+    }
   }
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU + 0.3;
-    const r = 2.4 + rngRock() * 2.5;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + 0.3;
+    const r = 2.45 + rngRock() * 2.4;
     const x = PEAK.x + Math.cos(a) * r,
       z = PEAK.z + Math.sin(a) * r;
     if (trailInfo(x, z).d < TRAIL_HALF_WIDTH + 0.55) continue;
-    const s = 0.34 + rngRock() * 0.42;
-    const m = rock(scenery, rockMat, [x, groundHeight(x, z) + s * 0.1, z], [s * 1.15, s * 0.75, s * 0.95]);
+    const s = 0.36 + rngRock() * 0.42;
+    const m = new T.Mesh(displacedIco(1, 1, 0.72, i * 2), rockMat);
+    m.position.set(x, groundHeight(x, z) + s * 0.1, z);
+    m.scale.set(s * 1.15, s * 0.75, s * 0.95);
     m.rotation.set(i, i * 0.6, 0.3);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    scenery.add(m);
   }
+
+  // Timber summit observation platform under the Summit Observatory + trail stepping stones & rope rail.
+  const summitY = groundHeight(PEAK.x, PEAK.z);
+  const deckRim = cyl(scenery, "#9e7c58", [PEAK.x, summitY + 0.04, PEAK.z], [1.95, 0.09, 1.95]);
+  deckRim.castShadow = false;
+  cyl(scenery, "#b89368", [PEAK.x, summitY + 0.075, PEAK.z], [1.82, 0.05, 1.82]);
 
   const stoneMat = new T.MeshStandardMaterial({ color: "#b7b2a6", roughness: 0.94 });
   for (let i = 4; i < TRAIL.length - 4; i += 6) {
@@ -683,6 +879,7 @@ export function createIsland(
     stone.rotation.y = i * 0.8;
     stone.castShadow = false;
   }
+  const ropePosts = [];
   for (let i = 10; i < TRAIL.length - 10; i += 20) {
     const p = TRAIL[i];
     const dirX = p.x - PEAK.x,
@@ -690,18 +887,44 @@ export function createIsland(
       len = Math.hypot(dirX, dirZ) || 1;
     const px = p.x + (dirX / len) * 0.72,
       pz = p.z + (dirZ / len) * 0.72;
-    trailPost(scenery, px, groundHeight(px, pz) - 0.02, pz, lanternGlowMat, rootMat);
+    const pyPost = groundHeight(px, pz);
+    trailPost(scenery, px, pyPost - 0.02, pz, lanternGlowMat, rootMat);
+    ropePosts.push([px, pyPost + 0.42, pz]);
+  }
+  // Connect wooden rope segments between outer trail posts along East Monkey Peak!
+  for (let i = 0; i < ropePosts.length - 1; i++) {
+    const A = new T.Vector3(...ropePosts[i]),
+      B = new T.Vector3(...ropePosts[i + 1]);
+    if (A.distanceTo(B) < 4.5) {
+      const mid = A.clone().lerp(B, 0.5);
+      mid.y -= 0.14;
+      const rope = new T.Mesh(
+        new T.TubeGeometry(new T.CatmullRomCurve3([A, mid, B]), 8, 0.014, 5, false),
+        rootMat,
+      );
+      rope.castShadow = false;
+      scenery.add(rope);
+    }
   }
 
+  // Clustered diorama flowers & grassy clearings!
   const rngPlant = randFactory(16);
-  const plantCount = isMobile ? 105 : 195;
   const allSites = [...categories, ...secondarySites];
-  for (let i = 0; i < plantCount; i++) {
+  const clusterCenters = [];
+  for (let c = 0; c < 18; c++) {
     const a = rngPlant() * TAU;
-    const r = 2.4 + rngPlant() * (outlineRadius(a) - 4.2);
-    const x = Math.cos(a) * r,
-      z = Math.sin(a) * r;
+    const r = 2.6 + rngPlant() * (outlineRadius(a) - 4.4);
+    clusterCenters.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  const tuftCount = isMobile ? 120 : 220;
+  for (let i = 0; i < tuftCount; i++) {
+    const center = clusterCenters[i % clusterCenters.length];
+    const oa = rngPlant() * TAU,
+      or = rngPlant() * 1.45;
+    const x = center[0] + Math.cos(oa) * or,
+      z = center[1] + Math.sin(oa) * or;
     if (
+      Math.hypot(x, z) > outlineRadius(Math.atan2(z, x)) - 1.35 ||
       Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 0.9 ||
       Math.hypot(x - CLIFF.x, z - CLIFF.z) < CLIFF.r + 0.8 ||
       mountainWeight(x, z) > 0.45 ||
@@ -717,12 +940,12 @@ export function createIsland(
     if (i % 4 === 0) {
       const f = group(scenery, [x, y, z]),
         height = 0.16 + rngPlant() * 0.16;
-      rod(f, treeMatA, [0, 0, 0], [0, height, 0], 0.012);
+      rod(f, tuftMatA, [0, 0, 0], [0, height, 0], 0.012);
       ball(f, flowerMats[i % 3], [0, height + 0.02, 0], [0.065, 0.04, 0.065]);
     } else if (i % 4 === 1) {
-      ball(scenery, treeMatB, [x, y + 0.11, z], [0.16, 0.18, 0.15]);
+      ball(scenery, tuftMatB, [x, y + 0.11, z], [0.16, 0.18, 0.15]);
     } else {
-      const leaf = ball(scenery, treeMatA, [x, y + 0.14, z], [0.04, 0.2, 0.085]);
+      const leaf = ball(scenery, tuftMatA, [x, y + 0.14, z], [0.04, 0.2, 0.085]);
       leaf.rotation.z = 0.35;
       leaf.rotation.y = rngPlant() * TAU;
     }
@@ -736,7 +959,7 @@ export function createIsland(
     [18.8, -0.7, -8.5, 0.92, 1.9],
     [17.2, -2.5, 9.6, 0.72, 3.2],
   ]) {
-    const islet = buildMiniIslet(treeMatA, cliffMat, pineMat, rootMat, s, seed);
+    const islet = buildMiniIslet(tuftMatA, cliffSolidMat, pineMat, rootMat, s, seed);
     islet.position.set(x, y, z);
     islet.userData = { baseY: y, phase: seed };
     scene.add(islet);
@@ -748,8 +971,8 @@ export function createIsland(
   const rngCloud = randFactory(509);
   for (let i = 0; i < cloudCount; i++) {
     const a = (i / cloudCount) * TAU + rngCloud() * 0.35;
-    const dist = 19.0 + rngCloud() * 26;
-    const y = -9.2 + rngCloud() * 5.2;
+    const dist = 26.0 + rngCloud() * 24;
+    const y = -11.2 + rngCloud() * 4.6;
     const scale = 1.05 + rngCloud() * 1.4;
     const c = cloudCluster(scene, cloudPuffMat, scale, i);
     c.position.set(Math.cos(a) * dist, y, Math.sin(a) * dist);
@@ -918,6 +1141,85 @@ export function createIsland(
     });
   }
 
+  // Island Postbox with spiraling paper airplane interaction ("联系我").
+  const postboxCtrl = buildPostbox();
+  postboxCtrl.group.position.set(POSTBOX_POS[0], groundHeight(...POSTBOX_POS), POSTBOX_POS[1]);
+  postboxCtrl.group.rotation.y = -0.5;
+  postboxCtrl.group.traverse((o) => {
+    if (o.isMesh) o.userData.interactId = "postbox";
+  });
+  propRoot.add(postboxCtrl.group);
+
+  // Collectible Curiosity Sparks (glowing rotating crystals anchored at scenic landmarks).
+  const collectedSet = new Set(initialSparks);
+  const sparkEntries = [];
+  const sparkCrystalGeo = new T.OctahedronGeometry(0.24, 0);
+  const sparkRingGeo = new T.RingGeometry(0.32, 0.38, 24).rotateX(-Math.PI / 2);
+  const sparkCrystalMat = new T.MeshStandardMaterial({
+    color: "#fff4b8",
+    emissive: "#ffbe44",
+    emissiveIntensity: 1.35,
+    roughness: 0.22,
+    metalness: 0.1,
+  });
+  const sparkHaloMat = new T.MeshBasicMaterial({
+    color: "#ffd97d",
+    transparent: true,
+    opacity: 0.55,
+    side: T.DoubleSide,
+    depthWrite: false,
+  });
+  CURIOSITY_SPARKS.forEach((sp, i) => {
+    const sy = groundHeight(...sp.position);
+    const holder = group(propRoot, [sp.position[0], sy, sp.position[1]]);
+    const crystal = new T.Mesh(sparkCrystalGeo, sparkCrystalMat);
+    crystal.position.y = 0.85;
+    crystal.castShadow = false;
+    crystal.userData.sparkId = sp.id;
+    holder.add(crystal);
+    const halo = new T.Mesh(sparkRingGeo, sparkHaloMat);
+    halo.position.y = 0.08;
+    halo.userData.sparkId = sp.id;
+    holder.add(halo);
+    holder.visible = !collectedSet.has(sp.id);
+    sparkEntries.push({ sp, holder, crystal, halo, phase: i * 0.9, burst: 0 });
+  });
+
+  // Living world: gliding low-poly summit birds + meadow butterflies.
+  const birds = [];
+  const birdMat = mat("#fdfaf3", { roughness: 0.65 });
+  for (let i = 0; i < 5; i++) {
+    const b = group(scene);
+    const wingL = mesh(b, new T.BoxGeometry(0.26, 0.025, 0.1), birdMat, [-0.14, 0, 0]);
+    const wingR = mesh(b, new T.BoxGeometry(0.26, 0.025, 0.1), birdMat, [0.14, 0, 0]);
+    wingL.castShadow = false;
+    wingR.castShadow = false;
+    b.userData = { wingL, wingR, phase: i * 1.25, radius: 3.4 + (i % 3) * 0.9, height: PEAK.top + 3.4 + (i % 2) * 0.8 };
+    birds.push(b);
+  }
+  const butterflies = [];
+  const bflyMats = ["#ffd97d", "#f5b8a8", "#a8d8ea"].map((c) =>
+    mat(c, { emissive: c, emissiveIntensity: 0.25, side: T.DoubleSide }),
+  );
+  for (let i = 0; i < 6; i++) {
+    const bf = group(scene);
+    const w = mesh(bf, new T.PlaneGeometry(0.11, 0.08), bflyMats[i % bflyMats.length], [0, 0, 0]);
+    w.castShadow = false;
+    const cx = Math.cos(i * 1.1) * 5.2,
+      cz = Math.sin(i * 1.1) * 4.8;
+    bf.userData = { cx, cz, by: groundHeight(cx, cz) + 0.7, phase: i * 1.7 };
+    butterflies.push(bf);
+  }
+
+  // Optional dev/QA telemetry HUD (?debug=1).
+  let debugEl = null;
+  if (typeof location !== "undefined" && new URLSearchParams(location.search).get("debug") === "1") {
+    debugEl = document.createElement("div");
+    debugEl.className = "debug-stats";
+    debugEl.setAttribute("aria-hidden", "true");
+    container.append(debugEl);
+  }
+
   // Glowing arrival beacons for primary + secondary landmarks.
   const beacons = [];
   const secondaryBeacons = [];
@@ -967,30 +1269,60 @@ export function createIsland(
   const labels = [...document.querySelectorAll(".camp-label")];
   const secondaryLabels = [...document.querySelectorAll(".landmark-label")];
 
-  // Player avatar + headlamp SpotLight + soft light cone.
+  // Player avatar + night headlamp SpotLight, soft PointLight & soft-edge Fresnel volumetric shader beam.
   const player = makeHiker();
   scene.add(player);
   const headlamp = new T.SpotLight("#ffe8b0", 0, 14, Math.PI * 0.24, 0.65, 1.35);
-  headlamp.position.set(0, 2.15, 0.28);
+  headlamp.position.set(0, 2.12, 0.44);
   const headlampTarget = new T.Object3D();
-  headlampTarget.position.set(0, 0.7, 5.2);
-  player.add(headlamp, headlampTarget);
+  headlampTarget.position.set(0, 0.45, 5.2);
+  const headlampGlow = new T.PointLight("#ffd99a", 0, 5.5, 1.8);
+  headlampGlow.position.set(0, 1.35, 1.55);
+  player.add(headlamp, headlampTarget, headlampGlow);
   headlamp.target = headlampTarget;
 
-  const beamGeo = new T.ConeGeometry(1.15, 4.2, 16, 1, true);
-  beamGeo.translate(0, -2.1, 0);
+  const beamGeo = new T.ConeGeometry(0.85, 3.3, 24, 1, true);
+  beamGeo.translate(0, -1.65, 0);
   beamGeo.rotateX(-Math.PI / 2);
-  const beamMat = new T.MeshBasicMaterial({
-    color: "#ffe7a8",
+  const beamMat = new T.ShaderMaterial({
     transparent: true,
-    opacity: 0,
     depthWrite: false,
     side: T.DoubleSide,
     blending: T.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new T.Color("#ffe7a8") },
+      uOpacity: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float lengthFade = pow(clamp(vUv.y, 0.0, 1.0), 1.45) * smoothstep(1.0, 0.88, vUv.y);
+        float edgeFade = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 1.7);
+        float alpha = uOpacity * lengthFade * edgeFade;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
   });
   const headlampBeam = new T.Mesh(beamGeo, beamMat);
-  headlampBeam.position.set(0, 2.15, 0.28);
-  headlampBeam.rotation.x = 0.28;
+  headlampBeam.position.set(0, 2.12, 0.44);
+  headlampBeam.rotation.x = 0.36;
+  headlampBeam.visible = false;
   player.add(headlampBeam);
 
   let playerPosition = [...SPAWN];
@@ -1040,6 +1372,8 @@ export function createIsland(
     isOverview = false,
     overviewAnimation = null,
     followTarget = null,
+    followMode = false,
+    nearbyInteract = null,
     action = null,
     hatOn = false,
     onAir = false;
@@ -1316,16 +1650,22 @@ export function createIsland(
     hoverSecondary = hit?.object.userData.secondaryIndex ?? -1;
     hoverProjectSlug = hit?.object.userData.projectSlug ?? null;
     const hoverEdgeSeat = Boolean(hit?.object.userData.edgeSeat);
+    const hoverSpark = Boolean(hit?.object.userData.sparkId);
+    const hoverPostbox = hit?.object.userData.interactId === "postbox";
     codingDeskCtrl?.setHoveredSlug?.(hoverProjectSlug);
     const avatarHover = raycaster.intersectObject(player, true).length > 0;
     canvas.style.cursor =
-      hoverProjectSlug || hoverCategory >= 0 || hoverSecondary >= 0 || hoverEdgeSeat || avatarHover
+      hoverProjectSlug || hoverCategory >= 0 || hoverSecondary >= 0 || hoverEdgeSeat || hoverSpark || hoverPostbox || avatarHover
         ? "pointer"
         : "grab";
     if (hoverProjectSlug) {
       canvas.title = `点击查看作品：${hit.object.userData.projectTitle}`;
     } else if (hoverEdgeSeat) {
       canvas.title = "点击走到岛边坐下看云海";
+    } else if (hoverSpark) {
+      canvas.title = "点击拾取好奇火花";
+    } else if (hoverPostbox) {
+      canvas.title = "点击走近小岛邮筒寄出纸飞机";
     } else if (canvas.title) {
       canvas.removeAttribute("title");
     }
@@ -1346,7 +1686,16 @@ export function createIsland(
       return;
     }
     if (prop) {
-      const { projectSlug, category, secondaryIndex, edgeSeat } = prop.object.userData;
+      const { projectSlug, category, secondaryIndex, edgeSeat, sparkId, interactId } = prop.object.userData;
+      if (sparkId) {
+        const entry = sparkEntries.find((s) => s.sp.id === sparkId);
+        if (entry) moveTo(entry.sp.position);
+        return;
+      }
+      if (interactId === "postbox") {
+        moveTo([POSTBOX_POS[0] - 1.05, POSTBOX_POS[1] + 0.55]);
+        return;
+      }
       if (edgeSeat) {
         travelToEdgeSeat();
         return;
@@ -1485,14 +1834,31 @@ export function createIsland(
     cloudPuffMat.emissiveIntensity = id === "night" ? 0.25 : 0.14;
 
     paintTerrain(landGeo, t);
-    cliffMat.color.set(t.cliffColor);
+    paintUnderside(undersideGeo, t);
+    cliffSolidMat.color.set(t.cliffColor);
     rockMat.color.set(t.rockColor);
     rootMat.color.set(t.trunkColor);
+    vineLeafMat.color.set(t.grassLow);
     pineMat.color.set(t.pineColor);
     treeMatA.color.set(t.treeColors[0]);
     treeMatB.color.set(t.treeColors[1]);
+    tuftMatA.color.set(t.treeColors[0]);
+    tuftMatB.color.set(t.treeColors[1]);
+    blossomMat.color.set(t.blossomColor);
+    treeCanopies.forEach((tc) => {
+      tc.mat.color.set(
+        tc.role === "pine"
+          ? t.pineColor
+          : tc.role === "blossom"
+            ? t.blossomColor
+            : tc.role === "treeA"
+              ? t.treeColors[0]
+              : t.treeColors[1],
+      );
+    });
     t.flowerColors.forEach((c, i) => flowerMats[i]?.color.set(c));
     poolMat.color.set(t.poolColor);
+    poolShaderMat.uniforms.uColor.value.set(t.poolColor);
     waterfallMat.uniforms.uColor.value.set(t.waterfallColor);
 
     starMat.opacity = t.starOpacity;
@@ -1503,8 +1869,12 @@ export function createIsland(
     campLights.forEach((l) => {
       l.intensity = campIntensity;
     });
-    headlamp.intensity = t.headlampIntensity;
-    beamMat.opacity = id === "night" ? 0.14 : id === "dusk" ? 0.04 : 0;
+    const isNight = id === "night";
+    headlamp.intensity = isNight ? t.headlampIntensity : 0;
+    headlampGlow.intensity = isNight ? 0.95 : 0;
+    beamMat.uniforms.uOpacity.value = isNight ? 0.19 : 0;
+    headlampBeam.visible = isNight;
+    setHikerHeadlamp(player, isNight);
 
     container.dataset.theme = id;
     onTheme?.(id);
@@ -1535,6 +1905,32 @@ export function createIsland(
     viewOffsetX = 0,
     lastViewKey = "";
 
+  function triggerNearbyInteract() {
+    if (!nearbyInteract) return false;
+    if (nearbyInteract.id === "postbox") {
+      postboxCtrl.launch();
+      performAction("wave", { silent: true });
+    } else if (nearbyInteract.id === "suv") {
+      landmarkControllers[0]?.onArrive?.();
+    } else if (nearbyInteract.id === "telescope") {
+      performAction("stargaze", { silent: true });
+    }
+    onInteract?.(nearbyInteract.id);
+    return true;
+  }
+
+  function setFollowMode(enabled) {
+    followMode = Boolean(enabled);
+    if (!followMode) {
+      followTarget = null;
+    } else {
+      isOverview = false;
+      overviewAnimation = null;
+    }
+    container.dataset.follow = String(followMode);
+    return followMode;
+  }
+
   const api = {
     travelTo,
     travelToSecondary,
@@ -1546,11 +1942,21 @@ export function createIsland(
     toggleHat: () => setHat(!hatOn),
     setHat,
     setOnAir,
+    toggleFollowMode: () => setFollowMode(!followMode),
+    setFollowMode,
+    triggerNearbyInteract,
+    capturePostcard: () => {
+      renderer.render(scene, camera);
+      return renderer.domElement;
+    },
     celebrateAllVisited: () => {
       summitCtrl?.celebrate?.();
       if (!reduced.matches) performAction("hiphop", { silent: true });
     },
-    overview: () => resetCamera(true),
+    overview: () => {
+      setFollowMode(false);
+      resetCamera(true);
+    },
     stop: () => {
       if (action?.type === "sit") playerPosition = [...EDGE_SEAT.approach];
       action = null;
@@ -1741,6 +2147,12 @@ export function createIsland(
         ease,
       );
       if (p === 1) overviewAnimation = null;
+    } else if (followMode) {
+      prevTarget.copy(controls.target);
+      vec.set(player.position.x, player.position.y + 1.25, player.position.z);
+      const alpha = reduced.matches ? 1 : 1 - Math.exp(-dt * 6);
+      controls.target.lerp(vec, alpha);
+      camera.position.add(controls.target.clone().sub(prevTarget));
     } else if (followTarget) {
       prevTarget.copy(controls.target);
       const alpha = reduced.matches ? 1 : 1 - Math.exp(-dt * 4.5);
@@ -1752,6 +2164,75 @@ export function createIsland(
       }
     }
     controls.update();
+
+    // Camera-to-player occlusion fade so nearby trees never block Coan in close-up zoom!
+    const playerHead = treePosVec.set(player.position.x, player.position.y + 1.35, player.position.z);
+    const camToPlayer = playerHead.clone().sub(camera.position);
+    const segLen = Math.max(0.01, camToPlayer.length());
+    const segDir = camToPlayer.divideScalar(segLen);
+    treeCanopies.forEach((tc) => {
+      const toTree = tc.pos.clone().sub(camera.position);
+      const proj = toTree.dot(segDir);
+      let wantOpacity = 1;
+      if (proj > 0.5 && proj < segLen - 0.5) {
+        const perp = toTree.addScaledVector(segDir, -proj).length();
+        if (perp < tc.radius + 0.55) wantOpacity = 0.22;
+      }
+      tc.opacity = reduced.matches ? wantOpacity : T.MathUtils.lerp(tc.opacity, wantOpacity, 1 - Math.exp(-dt * 12));
+      const isFaded = tc.opacity < 0.985;
+      if (tc.mat.transparent !== isFaded) {
+        tc.mat.transparent = isFaded;
+        tc.mat.depthWrite = !isFaded;
+        tc.mat.needsUpdate = true;
+      }
+      tc.mat.opacity = tc.opacity;
+    });
+
+    // Collectible Curiosity Sparks proximity pickup + gentle floating spin!
+    sparkEntries.forEach((entry) => {
+      if (!entry.holder.visible) return;
+      if (entry.burst > 0) {
+        entry.burst = Math.max(0, entry.burst - dt * 2.4);
+        entry.crystal.position.y += dt * 2.8;
+        entry.crystal.scale.setScalar(0.3 + entry.burst * 1.4);
+        if (entry.burst === 0) entry.holder.visible = false;
+        return;
+      }
+      if (!reduced.matches) {
+        entry.crystal.rotation.y = t * 1.6 + entry.phase;
+        entry.crystal.position.y = 0.85 + Math.sin(t * 2.4 + entry.phase) * 0.14;
+        entry.halo.scale.setScalar(1 + Math.sin(t * 2.5 + entry.phase) * 0.12);
+      }
+      if (
+        !collectedSet.has(entry.sp.id) &&
+        Math.hypot(playerPosition[0] - entry.sp.position[0], playerPosition[1] - entry.sp.position[1]) < 1.35
+      ) {
+        collectedSet.add(entry.sp.id);
+        if (reduced.matches) entry.holder.visible = false;
+        else entry.burst = 1;
+        onCollectSpark?.(entry.sp, collectedSet.size, CURIOSITY_SPARKS.length);
+      }
+    });
+
+    // Proximity interactive props ([E] telescope constellation / SUV tailgate resume / postbox).
+    let nextInteract = null;
+    if (document.body.classList.contains("exploring") && !document.body.classList.contains("panel-open")) {
+      const checks = [
+        { id: "telescope", label: "透过望远镜，仰望浮屿星图", pos: categories[2].position, dist: 2.65 },
+        { id: "suv", label: "掀开越野车尾箱 · 查看随车简历", pos: categories[0].position, dist: 2.75 },
+        { id: "postbox", label: "从绿邮筒寄出纸飞机 · 联系我", pos: POSTBOX_POS, dist: 2.2 },
+      ];
+      for (const ch of checks) {
+        if (Math.hypot(playerPosition[0] - ch.pos[0], playerPosition[1] - ch.pos[1]) < ch.dist) {
+          nextInteract = { id: ch.id, label: ch.label };
+          break;
+        }
+      }
+    }
+    if ((nearbyInteract?.id || null) !== (nextInteract?.id || null)) {
+      nearbyInteract = nextInteract;
+      onProximityInteract?.(nearbyInteract);
+    }
 
     const offsetTarget =
       innerWidth < 700 &&
@@ -1794,17 +2275,46 @@ export function createIsland(
 
     // Update landmarks & environment.
     const animT = reduced.matches ? 0 : t;
+    windUniform.value = animT;
     cloudSeaMat.uniforms.uTime.value = animT;
+    poolShaderMat.uniforms.uTime.value = animT;
     waterfallMat.uniforms.uTime.value = animT;
     sparkles.rotation.y = Math.sin(animT * 0.08) * 0.04;
     const ctxState = { reduced: reduced.matches, camera };
     landmarkControllers.forEach((ctrl) => ctrl.update?.(t, dt, theme, ctxState));
     secondaryControllers.forEach(({ ctrl }) => ctrl.update?.(t, dt, theme, ctxState));
+    postboxCtrl.update(t, dt, theme, ctxState);
 
     if (!reduced.matches) {
       floatingIslets.forEach((islet) => {
         islet.position.y =
           islet.userData.baseY + Math.sin(t * 0.65 + islet.userData.phase) * 0.22;
+      });
+      rimPebbles.forEach((p) => {
+        p.position.y = p.userData.baseY + Math.sin(t * 0.9 + p.userData.phase) * 0.12;
+        p.rotation.y = t * 0.25 + p.userData.phase;
+      });
+      birds.forEach((b) => {
+        const a = t * 0.35 + b.userData.phase;
+        b.position.set(
+          PEAK.x + Math.cos(a) * b.userData.radius,
+          b.userData.height + Math.sin(t * 1.3 + b.userData.phase) * 0.25,
+          PEAK.z + Math.sin(a) * b.userData.radius,
+        );
+        b.rotation.y = -a;
+        const flap = Math.sin(t * 7.5 + b.userData.phase) * 0.45;
+        b.userData.wingL.rotation.z = flap;
+        b.userData.wingR.rotation.z = -flap;
+      });
+      butterflies.forEach((bf) => {
+        const { cx, cz, by, phase } = bf.userData;
+        bf.position.set(
+          cx + Math.sin(t * 1.4 + phase) * 0.55,
+          by + Math.sin(t * 2.8 + phase) * 0.18,
+          cz + Math.cos(t * 1.1 + phase) * 0.55,
+        );
+        bf.rotation.y = t * 1.8 + phase;
+        bf.scale.x = 0.45 + Math.abs(Math.sin(t * 14 + phase)) * 0.65;
       });
       driftingClouds.forEach((c) => {
         const a = c.userData.angle + t * c.userData.speed;
@@ -1813,8 +2323,14 @@ export function createIsland(
         c.position.y = c.userData.baseY + Math.sin(t * 0.4 + c.userData.angle) * 0.18;
       });
       mistPuffs.forEach((p, i) => {
-        const s = 0.85 + Math.sin(t * 1.4 + i) * 0.16;
-        p.scale.set(s, s * 0.6, s);
+        const base = p.userData.baseScale || [1.05, 0.62, 1.05];
+        const mult = 0.9 + Math.sin(t * 1.4 + i) * 0.14;
+        p.scale.set(base[0] * mult, base[1] * mult, base[2] * mult);
+      });
+      lipFoams.forEach((p, i) => {
+        const base = p.userData.baseScale || [0.2, 0.12, 0.2];
+        const mult = 0.92 + Math.sin(t * 2.4 + i * 1.3) * 0.12;
+        p.scale.set(base[0] * mult, base[1] * mult, base[2] * mult);
       });
     }
 
@@ -1882,6 +2398,10 @@ export function createIsland(
       if (dot) {
         dot.style.left = `${50 + (playerPosition[0] / 30) * 100}%`;
         dot.style.top = `${50 + (playerPosition[1] / 30) * 100}%`;
+      }
+      if (debugEl && frame % 32 === 0) {
+        const fps = dt > 0 ? Math.round(1 / dt) : 60;
+        debugEl.textContent = `${fps} FPS · ${renderer.info.render.calls} draws · ${renderer.info.render.triangles} tris`;
       }
       const compass = document.getElementById("compass-needle");
       if (compass) compass.style.rotate = `${-controls.getAzimuthalAngle()}rad`;

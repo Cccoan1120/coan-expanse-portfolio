@@ -6,7 +6,7 @@ import data from '../src/portfolio.json' with { type: 'json' };
 
 test('Confirmed content keeps the four modules, visible works and local media', () => {
   assert.equal(data.profile.name, '陈宵瀚');
-  assert.equal(data.profile.title, '霄汉无垠');
+  assert.equal(data.profile.title, '宵瀚浮屿');
   assert.deepEqual(data.modules.map(module => [module.id, module.items.length]), [['experience', 3], ['creations', 8], ['research', 5], ['life', 13]]);
   const hidden = new Set(['tenni-signal', 'spider-frame', 'multi-rag-service', 'retention-scoring', 'wsrec-strategy']);
   const slugs = new Set();

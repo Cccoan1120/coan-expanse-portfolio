@@ -27,20 +27,20 @@ test('Personal welcome, four scene entries, local resources and silent start', a
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4319') && !request.url().startsWith('blob:http://127.0.0.1:4319') && !request.url().startsWith('data:')) foreign.push(request.url()); });
   await ready(page);
-  await expect(page).toHaveTitle('霄汉无垠 · COANVERSE | Coan Chen');
-  await expect(page.locator('#welcome h1')).toContainText('霄汉无垠');
-  await expect(page.locator('#welcome .eyebrow')).toHaveText('WELCOME TO COANVERSE');
+  await expect(page).toHaveTitle("宵瀚浮屿 · Coan's Isle | Coan Chen");
+  await expect(page.locator('#welcome h1')).toContainText('宵瀚浮屿');
+  await expect(page.locator('#welcome .eyebrow')).toHaveText("WELCOME TO COAN'S ISLE");
   await expect(page.locator('.welcome-story > p')).toHaveText(data.profile.welcomeParagraphs);
   await expect(page.locator('.welcome-identity')).toHaveText(data.profile.identity);
   await expect(page.locator('.brand-slogan')).toHaveText(data.profile.slogan);
   await expect(page.locator('.brand-slogan-english')).toHaveText(data.profile.sloganEnglish);
   await expect(page.locator('.brand-signature')).toHaveText(data.profile.signature);
   const wordmark = page.locator('img.brand-wordmark');
-  await expect(wordmark).toHaveAttribute('src', '/assets/coanverse-logo.webp');
-  await expect(wordmark).toHaveAttribute('alt', '霄汉无垠 COANVERSE');
+  await expect(wordmark).toHaveAttribute('src', '/assets/coans-isle-logo.webp');
+  await expect(wordmark).toHaveAttribute('alt', "宵瀚浮屿 Coan's Isle");
   await expect.poll(() => wordmark.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/coanverse-icon.png');
-  for (const asset of ['/assets/coanverse-logo.webp', '/assets/coanverse-icon.png']) {
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/coans-isle-icon.png');
+  for (const asset of ['/assets/coans-isle-logo.webp', '/assets/coans-isle-icon.png']) {
     const response = await page.request.get(asset);
     expect(response.ok()).toBe(true);
     expect(response.headers()['content-type']).toMatch(/^image\//);

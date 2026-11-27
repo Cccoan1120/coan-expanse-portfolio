@@ -8,16 +8,21 @@ export const smoothstep = (e0, e1, x) => {
   return t * t * (3 - 2 * t);
 };
 
-// Irregular coastline: radius as a function of polar angle.
+// Asymmetric leaf/heart diorama silhouette with south & north-east capes and a SE cove,
+// keeping the entire northern mountain trail safely inside walkable boundaries [12.0, 14.45].
 export function outlineRadius(angle) {
-  return (
-    13.2 +
-    0.85 * Math.sin(3 * angle + 0.6) +
-    0.45 * Math.sin(5 * angle + 1.7) +
-    0.25 * Math.sin(9 * angle + 0.3)
-  );
+  const southCape = 0.65 * Math.exp(-Math.pow(Math.sin((angle - 1.48) * 0.5), 2) * 14);
+  const eastCape = 0.72 * Math.exp(-Math.pow(Math.sin((angle - 0.1) * 0.5), 2) * 16);
+  const northHeadland = 0.82 * Math.exp(-Math.pow(Math.sin((angle + 1.32) * 0.5), 2) * 12);
+  const seCove = -0.88 * Math.exp(-Math.pow(Math.sin((angle - 0.78) * 0.5), 2) * 18);
+  const base =
+    13.05 +
+    0.45 * Math.sin(3 * angle + 0.6) +
+    0.32 * Math.sin(5 * angle + 1.7) +
+    0.18 * Math.sin(7 * angle + 0.4);
+  return Math.max(11.95, Math.min(14.45, base + southCape + eastCape + northHeadland + seCove));
 }
-export const MAX_RADIUS = 14.8;
+export const MAX_RADIUS = 14.6;
 export const EDGE_MARGIN = 1.6;
 export const MAX_SLOPE = 0.78;
 
@@ -49,10 +54,11 @@ function baseHeight(x, z) {
     dz = z - PEAK.z,
     dp = Math.hypot(dx, dz);
   const mountain = 1 - smoothstep(PEAK.flat, PEAK.base, dp);
-  // Rugged ridges on the flanks, smooth on the summit and at the foot.
+  // 3 subtle geological alpine ledges + gentle ridge modulation away from the spiral trail.
   const ridges =
-    0.3 * Math.sin(Math.atan2(dz, dx) * 5 + 0.7) * mountain * (1 - mountain) * 4;
-  y += PEAK.top * mountain + ridges;
+    0.24 * Math.sin(Math.atan2(dz, dx) * 5 + 0.7) * mountain * (1 - mountain) * 4;
+  const stepWave = Math.sin(mountain * Math.PI * 6) * 0.11 * mountain * (1 - mountain);
+  y += PEAK.top * mountain + ridges + stepWave;
   const dpo = Math.hypot(x - POOL.x, z - POOL.z);
   y -= 0.28 * (1 - smoothstep(POOL.r * 0.6, POOL.r + 0.5, dpo));
   return y;

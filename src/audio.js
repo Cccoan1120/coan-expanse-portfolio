@@ -75,4 +75,26 @@ export class ForestAudio {
   setNight(night) {
     this.night = night;
   }
+  playSpark() {
+    if (!this.enabled || !this.context || !this.master || document.hidden) return;
+    const c = this.context,
+      t = c.currentTime;
+    [659.25, 880, 1046.5].forEach((freq, i) => {
+      const osc = c.createOscillator(),
+        g = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t + i * 0.065);
+      g.gain.setValueAtTime(0, t + i * 0.065);
+      g.gain.linearRampToValueAtTime(0.18, t + i * 0.065 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.065 + 0.55);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.065);
+      osc.stop(t + i * 0.065 + 0.6);
+      osc.onended = () => {
+        osc.disconnect();
+        g.disconnect();
+      };
+    });
+  }
 }

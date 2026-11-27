@@ -152,3 +152,67 @@ test('Cowboy hat toggle, banner illustrations and panel scroll separation', asyn
     expect(statusBox.x + statusBox.width).toBeLessThanOrEqual(panelBox.x + 20);
   }
 });
+
+test('Phase 2: camera follow, photo mode, sparks, summit constellations and continuous journal panels', async ({ page }, testInfo) => {
+  await explore(page);
+
+  // Initial spark counter displays 00 / 08.
+  await expect(page.locator('#spark-count')).toHaveText('00');
+  await expect(page.locator('#spark-total')).toHaveText('08');
+
+  // Toggle follow camera on and back off.
+  const camBtn = page.locator('#camera-mode');
+  await expect(camBtn).toHaveAttribute('aria-pressed', 'false');
+  await camBtn.click();
+  await expect(camBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#world')).toHaveAttribute('data-follow', 'true');
+  await camBtn.click();
+  await expect(camBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // Walk to south edge seat — passes right over steady-motto spark ([0.4, 9.6]) -> increments spark count & persists!
+  await page.locator('[data-avatar-action="sit"]').click();
+  await expect(page.locator('#spark-count')).toHaveText('01', { timeout: 10000 });
+
+  // Open Postcard Photo Mode, cycle theme & pose, then exit with Escape.
+  await page.locator('#photo-mode-btn').click();
+  await expect(page.locator('#photo-frame')).toBeVisible();
+  await page.locator('#photo-theme').click();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'dusk');
+  await page.locator('#photo-pose').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#photo-frame')).toBeHidden();
+  await page.locator('.theme-picker button[data-theme="dawn"]').click();
+
+  // Walk up mountain trail to summit (camp 2) via minimap, close work sheet, and trigger summit telescope [E] constellation dialog.
+  await page.locator('#map-sites button[data-camp="2"]').click();
+  await expect(page.locator('#work')).toBeVisible({ timeout: 20000 });
+  await page.locator('#close-work').click();
+  await expect(page.locator('#work')).toBeHidden();
+  await expect(page.locator('#interact-prompt')).toBeVisible();
+  await page.locator('#interact-prompt').click();
+  await expect(page.locator('#constellation-dialog')).toBeVisible();
+  const secondStar = page.locator('#constellation-svg [data-constellation="vibe-coding"]').first();
+  await secondStar.click();
+  await expect(page.locator('#constellation-detail')).toContainText('Vibe Coding');
+  const axeConstellation = await new AxeBuilder({ page }).analyze();
+  expect(
+    axeConstellation.violations
+      .filter(v => ['serious', 'critical'].includes(v.impact))
+      .map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })),
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#constellation-dialog')).toBeHidden();
+
+  // Continuous journal panels render multiple .journal-chapter sections inside ONE .case-step / .research-leaf wrapper.
+  await page.locator('#category-nav button').nth(1).click();
+  await expect(page.locator('#work')).toBeVisible();
+  await expect(page.locator('.case-step, .research-leaf')).toHaveCount(1);
+  expect(await page.locator('.journal-flow .journal-chapter').count()).toBeGreaterThanOrEqual(2);
+  if (testInfo.project.name === 'desktop') {
+    expect(await page.locator('.creations-grid button').count()).toBeGreaterThanOrEqual(4);
+  }
+  await page.locator('#category-nav button').nth(2).click();
+  await expect(page.locator('.case-step, .research-leaf')).toHaveCount(1);
+  expect(await page.locator('.journal-flow .journal-chapter').count()).toBeGreaterThanOrEqual(2);
+});
+

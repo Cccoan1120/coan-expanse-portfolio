@@ -1,5 +1,17 @@
 import * as T from "three";
-import { ball, block, cyl, group, lantern, mat, mesh, rock, rod, torus } from "./models.js";
+import {
+  ball,
+  block,
+  cyl,
+  group,
+  lantern,
+  mat,
+  mesh,
+  rock,
+  rod,
+  roundedBlock,
+  torus,
+} from "./models.js";
 
 function makeCanvasTexture(width, height, draw) {
   if (typeof document === "undefined") return null;
@@ -32,13 +44,13 @@ function buildSuvCamp({ lanternMat }) {
   });
   const taillightMat = mat("#d64b45", { emissive: "#c4352f", emissiveIntensity: 0.45 });
 
-  // Lower chassis & cabin.
-  block(suv, bodyMat, [0, 0.54, 0], [1.26, 0.48, 2.28]);
-  block(suv, bodyMat, [0, 0.96, -0.14], [1.14, 0.44, 1.38]);
+  // Rounded Q-version diorama off-road SUV chassis & cabin.
+  roundedBlock(suv, bodyMat, [0, 0.54, 0], [1.28, 0.48, 2.28], 0.1);
+  roundedBlock(suv, bodyMat, [0, 0.96, -0.14], [1.14, 0.44, 1.38], 0.1);
   // Bumpers & fender trim.
-  block(suv, trimMat, [0, 0.34, 1.16], [1.3, 0.16, 0.14]);
-  block(suv, trimMat, [0, 0.34, -1.16], [1.3, 0.16, 0.14]);
-  block(suv, trimMat, [0, 0.56, 1.15], [0.72, 0.2, 0.05]);
+  roundedBlock(suv, trimMat, [0, 0.34, 1.16], [1.3, 0.16, 0.14], 0.04);
+  roundedBlock(suv, trimMat, [0, 0.34, -1.16], [1.3, 0.16, 0.14], 0.04);
+  roundedBlock(suv, trimMat, [0, 0.56, 1.15], [0.72, 0.2, 0.05], 0.02);
   // Windshield & side windows.
   const windshield = block(suv, glassMat, [0, 0.96, 0.56], [1.02, 0.32, 0.05]);
   windshield.rotation.x = -0.22;
@@ -90,14 +102,51 @@ function buildSuvCamp({ lanternMat }) {
     rod(suv, "#b7bec2", [0.64 + f * 0.52, 1.22 - f * 1.2, -0.28], [0.64 + f * 0.52, 1.22 - f * 1.2, 0.04], 0.014);
   }
 
-  // Camp folding table & string of warm fairy lights.
+  // Camp folding table, camp chairs, stone campfire ring & string of warm fairy lights.
   const camp = group(root, [1.22, 0, 0.85]);
-  block(camp, "#c49c6e", [0, 0.48, 0], [0.76, 0.05, 0.52]);
+  roundedBlock(camp, "#c49c6e", [0, 0.48, 0], [0.76, 0.05, 0.52], 0.02);
   for (const sx of [-0.3, 0.3])
     for (const sz of [-0.18, 0.18])
       rod(camp, "#7c6751", [sx, 0, sz], [sx, 0.46, sz], 0.022);
   cyl(camp, "#e8ddd0", [-0.14, 0.56, 0.04], [0.055, 0.1, 0.055]);
   lantern(camp, 0.18, 0.5, -0.05, lanternMat);
+
+  // Two cute miniature canvas folding chairs + 3 experience signpost boards.
+  for (const [cx, cz, ry] of [
+    [-0.58, 0.1, 0.45],
+    [0.54, 0.18, -0.55],
+  ]) {
+    const ch = group(camp, [cx, 0, cz]);
+    ch.rotation.y = ry;
+    roundedBlock(ch, "#d99f6c", [0, 0.28, 0], [0.34, 0.045, 0.32], 0.02);
+    roundedBlock(ch, "#d99f6c", [0, 0.46, -0.14], [0.34, 0.32, 0.04], 0.02);
+    for (const lx of [-0.13, 0.13])
+      for (const lz of [-0.12, 0.12])
+        rod(ch, "#6e5a47", [lx, 0, lz], [lx, 0.27, lz], 0.015);
+  }
+  const firePit = group(root, [0.88, 0, 1.48]);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    rock(firePit, "#86847e", [Math.cos(a) * 0.26, 0.05, Math.sin(a) * 0.26], [0.09, 0.07, 0.08]);
+  }
+  const emberMat = new T.MeshStandardMaterial({
+    color: "#ff8c42",
+    emissive: "#ff6b2b",
+    emissiveIntensity: 0.75,
+    roughness: 0.4,
+  });
+  const ember = ball(firePit, emberMat, [0, 0.08, 0], [0.14, 0.09, 0.14]);
+  ember.castShadow = false;
+  // Experience trail signpost with 3 colorful plank arrows.
+  rod(root, "#725e49", [-1.15, 0, 1.05], [-1.15, 1.38, 1.05], 0.032);
+  [
+    [1.2, 0.15, "#e8986b"],
+    [0.98, -0.22, "#7aa88d"],
+    [0.76, 0.28, "#7e9ec4"],
+  ].forEach(([sy, ry, col]) => {
+    const p = roundedBlock(root, col, [-1.15, sy, 1.05], [0.56, 0.12, 0.045], 0.015);
+    p.rotation.y = ry;
+  });
 
   // Two light poles + sagging fairy light string.
   rod(root, "#725e49", [1.65, 0, 0.2], [1.65, 1.75, 0.2], 0.028);
@@ -121,6 +170,8 @@ function buildSuvCamp({ lanternMat }) {
     },
     update(t, dt, theme) {
       const baseGlow = theme === "night" ? 2.4 : theme === "dusk" ? 1.35 : 0.45;
+      emberMat.emissiveIntensity =
+        (theme === "night" ? 2.1 : theme === "dusk" ? 1.3 : 0.4) + Math.sin(t * 7.5) * 0.28;
       if (flashTimer > 0) {
         flashTimer = Math.max(0, flashTimer - dt);
         const pulse = Math.sin(flashTimer * Math.PI * 3.5) > 0 ? 4.2 : 0.4;
@@ -145,11 +196,22 @@ function buildCodingDesk({ category, index, lanternMat, textureLoader }) {
   cyl(root, "#c7ab82", [0, 0.08, 0], [1.45, 0.16, 1.45]);
   cyl(root, "#9b8468", [0, 0.02, 0], [1.58, 0.08, 1.58]);
 
-  // Studio desk.
-  block(root, "#b88f63", [0, 0.72, -0.05], [1.48, 0.09, 0.82]);
-  for (const sx of [-0.62, 0.62])
-    for (const sz of [-0.32, 0.22])
+  // Beveled walnut studio desk + mini bookshelf / sticky-note board.
+  roundedBlock(root, "#b88f63", [0, 0.72, -0.05], [1.54, 0.09, 0.86], 0.03);
+  for (const sx of [-0.64, 0.64])
+    for (const sz of [-0.34, 0.24])
       rod(root, "#6e5a46", [sx, 0.14, sz], [sx, 0.7, sz], 0.036);
+  // Potted miniature desk succulent + pastel sticky notes on the side tray.
+  cyl(root, "#d88a68", [0.58, 0.83, -0.2], [0.08, 0.12, 0.08]);
+  ball(root, "#6fa87a", [0.58, 0.93, -0.2], [0.075, 0.075, 0.075]);
+  for (const [nx, nz, col] of [
+    [-0.56, 0.22, "#f7e08a"],
+    [-0.44, 0.25, "#a7d8de"],
+    [0.28, 0.28, "#f5b8a8"],
+  ]) {
+    const note = roundedBlock(root, col, [nx, 0.77, nz], [0.1, 0.008, 0.1], 0.002);
+    note.rotation.y = nx * 1.1;
+  }
 
   // Laptop with animated CanvasTexture scrolling code screen.
   block(root, "#2f3742", [-0.05, 0.785, 0.04], [0.68, 0.035, 0.44]);
@@ -410,20 +472,23 @@ function buildSummitObservatory({ lanternMat }) {
   };
 }
 
-// 04a: Podcast Radio Cabin (timber cabin, radio mast, ON AIR sign, floating notes).
+// 04a: Podcast Radio Cabin (storybook timber cabin, porch bench, radio mast, ON AIR sign, floating notes).
 function buildRadioCabin({ lanternMat }) {
   const root = new T.Group();
   // Warm timber walls & deck.
-  block(root, "#b6885b", [0, 0.06, 0.15], [1.95, 0.12, 1.75]);
-  block(root, "#c99f72", [0, 0.78, 0], [1.62, 1.32, 1.38]);
-  // Pitched cabin roof.
+  roundedBlock(root, "#b6885b", [0, 0.06, 0.15], [1.98, 0.12, 1.78], 0.03);
+  roundedBlock(root, "#c99f72", [0, 0.78, 0], [1.62, 1.32, 1.38], 0.05);
+  // Porch bench & chimney.
+  roundedBlock(root, "#8d6847", [0.46, 0.28, 0.84], [0.56, 0.06, 0.24], 0.02);
+  roundedBlock(root, "#8a6d5a", [-0.46, 1.78, -0.35], [0.26, 0.65, 0.26], 0.03);
+  // Pitched cabin roof with warm trim.
   const roofShape = new T.Shape();
-  roofShape.moveTo(-1.02, 0);
-  roofShape.lineTo(1.02, 0);
-  roofShape.lineTo(0, 0.85);
+  roofShape.moveTo(-1.04, 0);
+  roofShape.lineTo(1.04, 0);
+  roofShape.lineTo(0, 0.86);
   roofShape.closePath();
-  const roofGeo = new T.ExtrudeGeometry(roofShape, { depth: 1.66, bevelEnabled: false });
-  roofGeo.translate(0, 0, -0.83);
+  const roofGeo = new T.ExtrudeGeometry(roofShape, { depth: 1.68, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+  roofGeo.translate(0, 0, -0.84);
   mesh(root, roofGeo, "#556862", [0, 1.4, 0]);
   // Warm glowing studio window & door.
   const winMat = new T.MeshStandardMaterial({
@@ -516,6 +581,45 @@ function buildRadioCabin({ lanternMat }) {
         );
         g.scale.setScalar(Math.sin(p * Math.PI) * (onAir ? 1.25 : 0.85));
       });
+    },
+  };
+}
+
+// Interactive Vintage Island Postbox with perched paper airplane that spirals skyward when clicked!
+export function buildPostbox() {
+  const root = new T.Group();
+  rod(root, "#6e5845", [0, 0, 0], [0, 0.92, 0], 0.048);
+  roundedBlock(root, "#3b6e5c", [0, 1.06, 0], [0.42, 0.34, 0.56], 0.06);
+  roundedBlock(root, "#2c5446", [0, 0.91, 0.22], [0.38, 0.06, 0.16], 0.02);
+  // Bright cream envelope slot & tiny red flag.
+  roundedBlock(root, "#fdfaf3", [0, 1.08, 0.285], [0.24, 0.08, 0.02], 0.008);
+  rod(root, "#d96b4e", [0.22, 1.06, 0.08], [0.22, 1.36, 0.08], 0.015);
+  roundedBlock(root, "#d96b4e", [0.26, 1.32, 0.08], [0.1, 0.08, 0.02], 0.005);
+
+  // Paper airplane perched on top of the postbox!
+  const planeGeo = new T.ConeGeometry(0.11, 0.28, 3);
+  planeGeo.rotateX(Math.PI / 2);
+  const plane = mesh(root, planeGeo, "#fffdf5", [0, 1.32, 0.04]);
+  plane.scale.set(1.2, 0.42, 1);
+
+  let flyTimer = 0;
+  return {
+    group: root,
+    launch() {
+      flyTimer = 2.6;
+    },
+    update(t, dt, _theme, { reduced = false } = {}) {
+      if (flyTimer > 0 && !reduced) {
+        flyTimer = Math.max(0, flyTimer - dt);
+        const p = 1 - flyTimer / 2.6;
+        const a = p * Math.PI * 3.5;
+        const r = Math.sin(p * Math.PI) * 1.45;
+        plane.position.set(Math.sin(a) * r, 1.32 + Math.sin(p * Math.PI) * 2.8, 0.04 + Math.cos(a) * r);
+        plane.rotation.set(-0.25, a + Math.PI * 0.5, 0.2);
+      } else {
+        plane.position.set(0, 1.32 + (reduced ? 0 : Math.sin(t * 2.1) * 0.035), 0.04);
+        plane.rotation.set(-0.14, 0.35 + (reduced ? 0 : Math.sin(t * 1.2) * 0.08), 0);
+      }
     },
   };
 }

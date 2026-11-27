@@ -698,6 +698,104 @@ body[data-theme="night"] .work-panel .panel-scene {
   border-left: 2px solid var(--stamp);
   padding: 8px 0 8px 17px;
 }
+.journal-flow {
+  display: grid;
+  gap: 14px;
+}
+.journal-chapter {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper-deep) 68%, var(--paper));
+  border: 1px solid var(--line);
+  transition: border-color 0.25s, background 0.25s;
+}
+.journal-chapter.is-current {
+  border-color: var(--stamp);
+  background: var(--paper-deep);
+}
+.journal-chapter h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+.journal-chapter h4 span {
+  font: italic 12px Georgia, serif;
+  color: var(--stamp);
+}
+.journal-chapter p {
+  font-size: 13px;
+  line-height: 1.85;
+  margin: 0;
+  color: var(--ink);
+}
+.journal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.journal-chips span {
+  font-size: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stamp) 14%, var(--paper));
+  color: var(--stamp);
+  border: 1px solid color-mix(in srgb, var(--stamp) 24%, transparent);
+}
+.creations-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px !important;
+  padding: 6px !important;
+}
+.creations-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-width: 0 !important;
+  min-height: 50px;
+  padding: 8px 10px !important;
+}
+.creations-grid button img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  background: var(--paper);
+  padding: 2px;
+}
+.creations-grid button > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.creations-grid button b {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.creations-grid button small {
+  font-size: 9px;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.experience-strip button {
+  white-space: nowrap;
+}
+.work-panel {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
 .case-step h3 {
   font-size: 17px;
   margin: 7px 0;
@@ -898,6 +996,21 @@ body[data-theme="night"] .work-panel .panel-scene {
   }
   .case-footer {
     align-items: flex-start;
+  }
+  .creations-grid {
+    gap: 4px !important;
+  }
+  .creations-grid button {
+    min-height: 46px;
+    padding: 6px 7px !important;
+    gap: 7px;
+  }
+  .creations-grid button img {
+    width: 24px;
+    height: 24px;
+  }
+  .creations-grid button b {
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

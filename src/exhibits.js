@@ -1,9 +1,16 @@
-import { categories, profile } from './content.js';
+import { categories } from './content.js';
 import { escapeHTML as h, safeUrl } from './schema.js';
 import { travelAtlas, hikeTrail, blogView, posts } from './life-views.js';
 
 const states = new Map();
 let current;
+
+const EXPERIENCE_SHORT = {
+  'tingling-product-operations': '汀灵智能',
+  '58-overseas-growth': '58 同城',
+  'grant-thornton-audit': '致同会计师事务所',
+};
+
 const links = (items = []) => items.filter(link => safeUrl(link.url)).map(link => `<a class="action-link" href="${h(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${h(link.label || '查看链接')} ↗</a>`).join('');
 const itemLinks = item => links(item.links?.length ? item.links : item.url ? [{ url: item.url, label: '查看原记录' }] : []);
 const metrics = (items = []) => items.length ? `<div class="ex-metrics">${items.map(metric => `<div><strong>${h(metric.value)}</strong><span>${h(metric.label)}</span></div>`).join('')}</div>` : '';
@@ -23,6 +30,23 @@ const fold = (title, text) => text ? `<details class="field-fold"><summary>${h(t
 function choices(items, scope, selected, cls = 'choice-strip') {
   const label = scope === 'item' ? '选择条目' : scope === 'interest' ? '选择兴趣' : '选择章节';
   return `<div class="${cls}" role="group" aria-label="${label}">${items.map((label, index) => `<button data-pick="${scope}" data-index="${index}" aria-pressed="${index === selected}">${label}</button>`).join('')}</div>`;
+}
+
+function renderKickerChips(item) {
+  const parts = String(item.kicker || '').split('·').map(s => s.trim()).filter(Boolean);
+  const statusMap = { live: '已上线', maintaining: '持续维护', research: '研究与竞赛', private: '已脱敏' };
+  const chips = [...parts];
+  if (item.status && statusMap[item.status] && !chips.includes(statusMap[item.status])) chips.push(statusMap[item.status]);
+  if (!chips.length) return '';
+  return `<div class="journal-chips">${chips.map(c => `<span>${h(c)}</span>`).join('')}</div>`;
+}
+
+function renderCreationsBento(items, selected) {
+  return `<div class="choice-strip creations-grid" role="group" aria-label="选择条目">${items.map((entry, index) => `
+    <button class="bento-item" data-pick="item" data-index="${index}" aria-pressed="${index === selected}">
+      ${entry.image ? `<img src="${h(entry.image)}" alt="" width="30" height="30" loading="lazy"/>` : '<span class="bento-dot">✦</span>'}
+      <span><b>${h(entry.title)}</b><small>${h(entry.timeframe || entry.kicker || '')}</small></span>
+    </button>`).join('')}</div>`;
 }
 
 export function mountExhibit(host, id, slug, { entering = false } = {}) {
@@ -83,13 +107,19 @@ export function mountExhibit(host, id, slug, { entering = false } = {}) {
     view = choices(module.items.map((entry, index) => `<span class="medal">${h(entry.rank || String(index + 1).padStart(2, '0'))}</span><span>${h(entry.title)}</span>`), 'item', state.item, 'medal-shelf');
     view += `<article class="award-card story-enter"><div class="award-heading"><div><span class="tiny-label">${h(item.kicker || '')}</span><h3>${h(item.title)}</h3></div>${item.result ? `<strong>${h(item.result)}</strong>` : ''}</div>${picture(item, 'award-photo')}<p class="photo-caption">${h(item.summary)}</p>${metrics(item.metrics)}${itemLinks(item)}</article>`;
   } else {
-    if (module.timeline?.length) view += `<details class="career-fold"><summary>查看经历时间线 ＋</summary><div class="career-timeline">${module.timeline.map(entry => `<article><small>${h(entry.period)}</small><h4>${h(entry.title)}</h4><p>${h(entry.text)}</p></article>`).join('')}</div></details>`;
-    if (module.items.length > 1) view += choices(module.items.map(entry => h(entry.title)), 'item', state.item);
-    view += `<div class="${module.kind === 'research' ? 'journal-cover' : 'project-cover'}">${item.logo && item.image ? `<img class="project-logo" src="${h(item.image)}" alt="${h(item.alt || item.title)}" width="64" height="64"/>` : ''}<div><span class="tiny-label">${h(item.kicker || '')}</span><h3>${h(item.title)}</h3><p>${h(item.summary)}</p>${metrics(item.metrics)}</div></div>`;
+    if (module.timeline?.length) view += `<details class="career-fold" open><summary>查看经历时间线 ＋</summary><div class="career-timeline">${module.timeline.map(entry => `<article><small>${h(entry.period)}</small><h4>${h(entry.title)}</h4><p>${h(entry.text)}</p></article>`).join('')}</div></details>`;
+    if (module.items.length > 1) {
+      if (module.id === 'creations') {
+        view += renderCreationsBento(module.items, state.item);
+      } else {
+        const labels = module.items.map(entry => h(module.id === 'experience' ? (EXPERIENCE_SHORT[entry.slug] || entry.title) : entry.title));
+        view += choices(labels, 'item', state.item, module.id === 'experience' ? 'choice-strip experience-strip' : 'choice-strip');
+      }
+    }
+    view += `<div class="${module.kind === 'research' ? 'journal-cover' : 'project-cover'}">${item.logo && item.image ? `<img class="project-logo" src="${h(item.image)}" alt="${h(item.alt || item.title)}" width="64" height="64"/>` : ''}<div>${renderKickerChips(item)}<h3>${h(item.title)}</h3><p>${h(item.summary)}</p>${metrics(item.metrics)}</div></div>`;
     if (chapters.length > 1) view += choices(chapters.map((chapter, index) => `<b>${String(index + 1).padStart(2, '0')}</b>${h(chapter.title)}`), 'chapter', state.chapter, 'step-path');
-    const chapter = chapters[state.chapter];
-    view += `<article class="${module.kind === 'research' ? 'research-leaf' : 'case-step'} story-enter"><h3>${h(chapter.title)}</h3><p>${h(chapter.text)}</p></article>`;
-    if (chapters.length > 1) view += `<div class="case-footer"><span>${state.chapter + 1} / ${chapters.length}</span>${state.chapter < chapters.length - 1 ? '<button data-next>继续阅读 →</button>' : '<span>✓ 已读完这条路径</span>'}</div>`;
+    // Continuous travel-journal chapter flow: single .case-step / .research-leaf container holding all chapters continuously!
+    view += `<article class="${module.kind === 'research' ? 'research-leaf' : 'case-step'} journal-flow story-enter">${chapters.map((ch, idx) => `<section class="journal-chapter${idx === state.chapter ? ' is-current' : ''}" data-chapter-card="${idx}"><h4><span aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span>${h(ch.title)}</h4><p>${h(ch.text)}</p></section>`).join('')}</article>`;
     if (item.image && !item.logo) view += picture(item, 'award-photo');
     view += `<div class="paper-links">${itemLinks(item)}</div>`;
   }
@@ -112,6 +142,9 @@ document.addEventListener('click', event => {
     mountExhibit(current.host, current.id);
     current.host.querySelector(`${scope === 'region' ? 'a' : 'button'}[data-pick="${scope}"][data-index="${state[scope]}"]`)?.focus({ preventScroll: true });
     scroller.scrollTop = scroll;
+    if (scope === 'chapter') {
+      current.host.querySelector(`[data-chapter-card="${state.chapter}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     if (scope === 'region') current.host.querySelector('.map-selection')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     if (['item', 'post', 'atlas'].includes(scope) && current.id === 'life') {
       const target = current.host.querySelector(scope === 'post' ? state.post >= 0 ? '#blog-title' : '.blog-index button' : scope === 'atlas' ? '#atlas-title' : state.item < 0 ? `.hike-stop[data-index="${previousItem}"]` : '#life-record-title');
@@ -123,12 +156,6 @@ document.addEventListener('click', event => {
     const interest = module.interests?.[state.interest]?.id;
     const slug = interest === 'journal' ? posts[state.post] ? `blog-${posts[state.post].slug}` : undefined : interest === 'travel' && !state.tripOpen ? undefined : item?.slug;
     document.dispatchEvent(new CustomEvent('portfolio:selection', { detail: { slug, module: current.id, interest } }));
-  }
-  if (event.target.closest('[data-next]') && current) {
-    const state = states.get(current.id);
-    state.chapter++;
-    mountExhibit(current.host, current.id);
-    current.host.querySelector(`[data-pick="chapter"][data-index="${state.chapter}"]`)?.focus({ preventScroll: true });
   }
   const photo = event.target.closest('[data-photo]');
   if (photo) {

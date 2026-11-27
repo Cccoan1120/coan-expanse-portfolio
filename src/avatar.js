@@ -601,6 +601,30 @@ function makeHeadphones(head) {
   return hp;
 }
 
+function makeHeadlamp(head) {
+  const hl = group(head, [0, 0.14, 0.01]);
+  hl.name = "headlamp";
+  const strap = mesh(hl, new T.TorusGeometry(0.47, 0.026, 8, 28), "#2c3b44", [0, 0, 0]);
+  strap.rotation.x = Math.PI / 2;
+  strap.scale.set(0.97, 1.04, 1);
+  strap.castShadow = false;
+  const housing = rounded(hl, "#efe8d9", [0, 0.005, 0.475], [0.18, 0.11, 0.11], 0.025);
+  housing.castShadow = false;
+  const bezel = rounded(hl, "#2c3b44", [0, 0.005, 0.518], [0.15, 0.085, 0.032], 0.014);
+  bezel.castShadow = false;
+  const lensMat = new T.MeshStandardMaterial({
+    color: "#fff4cc",
+    emissive: "#ffcb6b",
+    emissiveIntensity: 2.2,
+    roughness: 0.2,
+  });
+  const lens = mesh(hl, new T.CylinderGeometry(0.036, 0.036, 0.024, 16), lensMat, [0, 0.005, 0.532]);
+  lens.rotation.x = Math.PI / 2;
+  lens.castShadow = false;
+  hl.visible = false;
+  return hl;
+}
+
 function makeSneaker(leg) {
   // Clean off-white low-top leather sneaker with rounded toe, flat cupsole & 3 neat laces.
   rounded(leg, palette.sneaker, [0, -0.96, 0.068], [0.275, 0.155, 0.445], 0.072);
@@ -834,6 +858,7 @@ export function makeHiker() {
 
   const hat = makeCowboyHat(head);
   const headphones = makeHeadphones(head);
+  const headlamp = makeHeadlamp(head);
   root.userData = {
     body,
     head,
@@ -841,6 +866,7 @@ export function makeHiker() {
     arms,
     hat,
     headphones,
+    headlamp,
     fallback,
     glb: null,
     ready: Promise.resolve(false),
@@ -879,9 +905,10 @@ export function makeHiker() {
         if (obj.isBone && obj.name) bones[obj.name] = obj;
       });
 
-      // Attach toggleable cowboy hat & radio headphones directly onto the rigged Head bone!
+      // Attach toggleable cowboy hat, radio headphones & night headlamp onto the rigged Head bone!
       let glbHat = null;
       let glbHeadphones = null;
+      let glbHeadlamp = null;
       if (bones.Head) {
         glbHat = makeCowboyHat(bones.Head);
         glbHat.position.set(0, 0.365, -0.02);
@@ -893,6 +920,11 @@ export function makeHiker() {
         glbHeadphones.position.set(0, 0.195, -0.01);
         glbHeadphones.scale.setScalar(0.42);
         glbHeadphones.visible = Boolean(root.userData.headphones?.visible);
+
+        glbHeadlamp = makeHeadlamp(bones.Head);
+        glbHeadlamp.position.set(0, 0.295, 0.015);
+        glbHeadlamp.scale.set(0.64, 0.62, 0.82);
+        glbHeadlamp.visible = Boolean(root.userData.headlamp?.visible);
       }
 
       const mixer = new T.AnimationMixer(model);
@@ -940,6 +972,7 @@ export function makeHiker() {
         idlePose,
         hat: glbHat,
         headphones: glbHeadphones,
+        headlamp: glbHeadlamp,
         activeClip: null,
         lastMocapElapsed: null,
       };
@@ -960,6 +993,12 @@ export function setHikerHeadphones(root, visible) {
   const show = Boolean(visible);
   if (root?.userData?.headphones) root.userData.headphones.visible = show;
   if (root?.userData?.glb?.headphones) root.userData.glb.headphones.visible = show;
+}
+
+export function setHikerHeadlamp(root, visible) {
+  const show = Boolean(visible);
+  if (root?.userData?.headlamp) root.userData.headlamp.visible = show;
+  if (root?.userData?.glb?.headlamp) root.userData.glb.headlamp.visible = show;
 }
 
 export const HIKER_ACTION_DURATION = Object.freeze({

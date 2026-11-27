@@ -9,10 +9,28 @@ import { escapeHTML } from "./schema.js";
 import { createIsland, getSecondarySites } from "./island.js";
 import { ForestAudio } from "./audio.js";
 import { mountMusic } from "./music.js";
+import { CURIOSITY_SPARKS, SKILL_CONSTELLATIONS } from "./sparks.js";
+import { downloadDataUrl, renderPostcardDataUrl } from "./photo-mode.js";
 import { PEAK, POOL, TAU, TRAIL, outlineRadius } from "./terrain.js";
 
+function loadSavedSet(key, legacyKey) {
+  try {
+    const raw = localStorage.getItem(key) ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+function saveSet(key, set) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]));
+  } catch {}
+}
+
 const $ = (id) => document.getElementById(id),
-  visited = new Set(),
+  visited = loadSavedSet("coans-isle.visited.v2", "coanverse.visited.v2"),
+  collectedSparks = loadSavedSet("coans-isle.sparks.v1", "coanverse.sparks.v1"),
   audio = new ForestAudio(),
   secondarySites = getSecondarySites();
 
@@ -222,6 +240,10 @@ function updateBadges() {
   document.querySelectorAll("#badge-pips i").forEach((pip, idx) => {
     pip.classList.toggle("collected", visited.has(idx));
   });
+  document.querySelectorAll("[data-camp]").forEach((b) => {
+    b.classList.toggle("visited", visited.has(Number(b.dataset.camp)));
+  });
+  saveSet("coans-isle.visited.v2", visited);
   if (!allCelebrated && visited.size === categories.length) {
     allCelebrated = true;
     island?.celebrateAllVisited?.();
@@ -229,12 +251,19 @@ function updateBadges() {
   }
 }
 
+function updateSparkCounter() {
+  if ($("spark-count")) $("spark-count").textContent = String(collectedSparks.size).padStart(2, "0");
+  if ($("spark-total")) $("spark-total").textContent = String(CURIOSITY_SPARKS.length).padStart(2, "0");
+}
+updateSparkCounter();
+updateBadges();
+
 function begin() {
   started = true;
   document.body.classList.add("exploring");
   $("welcome").setAttribute("inert", "");
   $("walk-status").textContent =
-    "点击地面行走 · 拖动环顾 · 点击工作台悬浮图标可直达作品";
+    "点击地面自由漫步 · 拖动环顾全岛 · 点击工作台悬浮图标直达作品";
 }
 
 function closeWork(restoreFocus = true) {
@@ -255,7 +284,7 @@ function closeWork(restoreFocus = true) {
   }
 }
 
-function openWork(i, slug, { keepWalking = false } = {}) {
+function openWork(i, slug, { keepWalking = false, countVisit = false } = {}) {
   const c = categories[i];
   if (!c) return;
   if (!keepWalking) {
@@ -264,7 +293,10 @@ function openWork(i, slug, { keepWalking = false } = {}) {
   }
   begin();
   active = i;
-  visited.add(i);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (countVisit || webglFailed || reduced) {
+    visited.add(i);
+  }
   $("work").hidden = false;
   document.body.classList.add("panel-open");
   $("panel-number").textContent = c.number;
@@ -381,8 +413,151 @@ help.addEventListener("click", (e) => {
   }
 });
 
+// Summit Skill Constellation Dialog (from Telescope proximity [E] interaction).
+const constellationDialog = $("constellation-dialog");
+function renderConstellation(selectedId = SKILL_CONSTELLATIONS[0].id) {
+  const svg = $("constellation-svg");
+  const detail = $("constellation-detail");
+  if (!svg || !detail) return;
+  const lines = [];
+  const nodes = [];
+  SKILL_CONSTELLATIONS.forEach((group) => {
+    const isSel = group.id === selectedId;
+    for (let i = 0; i < group.stars.length - 1; i++) {
+      const a = group.stars[i],
+        b = group.stars[i + 1];
+      lines.push(
+        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${group.color}" stroke-width="${isSel ? 2.4 : 1.3}" stroke-opacity="${isSel ? 0.92 : 0.42}" stroke-dasharray="${isSel ? "" : "4 4"}"/>`,
+      );
+    }
+    group.stars.forEach((st) => {
+      nodes.push(
+        `<g class="star-node${isSel ? " is-active" : ""}" data-constellation="${group.id}" tabindex="0" role="button" aria-label="${escapeHTML(group.name)} · ${escapeHTML(st.label)}">
+          <circle cx="${st.x}" cy="${st.y}" r="${isSel ? 12 : 9}" fill="transparent"/>
+          <circle cx="${st.x}" cy="${st.y}" r="${isSel ? 5.5 : 4}" fill="${group.color}"/>
+          <text x="${st.x}" y="${st.y + 18}" text-anchor="middle">${escapeHTML(st.label)}</text>
+        </g>`,
+      );
+    });
+  });
+  svg.innerHTML = `<rect width="540" height="320" rx="14" fill="#0d172e"/>${lines.join("")}${nodes.join("")}`;
+  const activeGroup = SKILL_CONSTELLATIONS.find((g) => g.id === selectedId) || SKILL_CONSTELLATIONS[0];
+  detail.innerHTML = `<strong style="color:${activeGroup.color}">${escapeHTML(activeGroup.name)}</strong><p>${escapeHTML(activeGroup.summary)}</p>`;
+}
+function openConstellation() {
+  if (!constellationDialog) return;
+  renderConstellation();
+  if (!constellationDialog.open) constellationDialog.showModal();
+}
+$("constellation-svg")?.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-constellation]");
+  if (g) renderConstellation(g.dataset.constellation);
+});
+$("constellation-svg")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    const g = e.target.closest("[data-constellation]");
+    if (g) {
+      e.preventDefault();
+      renderConstellation(g.dataset.constellation);
+    }
+  }
+});
+$("close-constellation")?.addEventListener("click", () => constellationDialog?.close());
+constellationDialog?.addEventListener("click", (e) => {
+  if (e.target === constellationDialog) {
+    const r = constellationDialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      constellationDialog.close();
+  }
+});
+
+// Camera follow mode + Postcard Photo Mode + Quick action hotkeys (1-7, E, P).
+const cameraModeBtn = $("camera-mode");
+cameraModeBtn?.addEventListener("click", () => {
+  const on = island?.toggleFollowMode?.();
+  cameraModeBtn.setAttribute("aria-pressed", String(Boolean(on)));
+  cameraModeBtn.textContent = on ? "环绕视角" : "跟随视角";
+  toast(on ? "已开启跟随视角，镜头会跟着小人漫游。" : "已切回自由环绕视角。");
+});
+
+const photoFrame = $("photo-frame");
+let photoPoseIdx = 0;
+function togglePhotoMode(on) {
+  if (!photoFrame) return;
+  const enable = on === undefined ? photoFrame.hidden : Boolean(on);
+  photoFrame.hidden = !enable;
+  document.body.classList.toggle("photo-mode", enable);
+  if (enable) closeWork(false);
+}
+$("photo-mode-btn")?.addEventListener("click", () => togglePhotoMode(true));
+$("photo-exit")?.addEventListener("click", () => togglePhotoMode(false));
+$("photo-theme")?.addEventListener("click", () => {
+  const keys = ["dawn", "dusk", "night"];
+  const cur = document.body.dataset.theme || "dawn";
+  const next = keys[(keys.indexOf(cur) + 1) % keys.length];
+  document.querySelector(`.theme-picker button[data-theme="${next}"]`)?.click();
+});
+$("photo-pose")?.addEventListener("click", () => {
+  const poses = ["wave", "jump", "stretch", "hiphop", "sad"];
+  const next = poses[photoPoseIdx++ % poses.length];
+  island?.performAction(next, { silent: true });
+});
+$("photo-save")?.addEventListener("click", () => {
+  const canvas = island?.capturePostcard?.();
+  if (!canvas) return;
+  const themeId = document.body.dataset.theme || "dawn";
+  const dataUrl = renderPostcardDataUrl(canvas, {
+    themeName: themes[themeId]?.name || "晨曦",
+    slogan: `${profile.slogan}  ${profile.sloganEnglish}`,
+    subtitle: `${profile.title} · ${profile.subtitle}`,
+  });
+  downloadDataUrl(dataUrl, `coans-isle-postcard-${themeId}.png`);
+  toast("已保存小岛明信片 PNG！");
+});
+
+$("interact-prompt")?.addEventListener("click", () => {
+  island?.triggerNearbyInteract?.();
+});
+
+const ACTION_SHORTCUTS = {
+  1: "wave",
+  2: "jump",
+  3: "stretch",
+  4: "hiphop",
+  5: "sad",
+  6: "sit",
+};
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeWork();
+  if (e.key === "Escape") {
+    if (photoFrame && !photoFrame.hidden) {
+      togglePhotoMode(false);
+      return;
+    }
+    if (!document.querySelector("dialog[open]")) closeWork();
+    return;
+  }
+  if (
+    document.querySelector("dialog[open]") ||
+    e.target.closest?.("#work") ||
+    e.target.closest?.("button, a, summary, select") ||
+    /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.altKey ||
+    !document.body.classList.contains("exploring")
+  )
+    return;
+  const k = e.key.toLowerCase();
+  if (k === "e") {
+    if (island?.triggerNearbyInteract?.()) e.preventDefault();
+  } else if (k === "p") {
+    e.preventDefault();
+    togglePhotoMode();
+  } else if (ACTION_SHORTCUTS[k]) {
+    island?.performAction(ACTION_SHORTCUTS[k]);
+  } else if (k === "7") {
+    hatToggle?.click();
+  }
 });
 
 document.querySelectorAll(".theme-picker button").forEach((b) =>
@@ -452,10 +627,45 @@ try {
         if (i !== previewDestination) return;
         previewDestination = -1;
         island?.stop();
+        visited.add(i);
+        updateBadges();
         $("walk-status").textContent = `已抵达 · ${categories[i].short}`;
         return;
       }
-      openWork(i);
+      openWork(i, undefined, { countVisit: true });
+    },
+    onCollectSpark: (spark, count, total) => {
+      collectedSparks.add(spark.id);
+      saveSet("coans-isle.sparks.v1", collectedSparks);
+      updateSparkCounter();
+      audio.playSpark?.();
+      if (count >= total) {
+        island?.celebrateAllVisited?.();
+        toast(`✦ 集齐全部 ${total} 颗好奇火花！「${spark.title}」：${spark.note}`);
+      } else {
+        toast(`✦ 拾取好奇火花 (${count}/${total}) · ${spark.title}：${spark.note}`);
+      }
+    },
+    onProximityInteract: (prompt) => {
+      const btn = $("interact-prompt");
+      if (!btn) return;
+      if (!prompt) {
+        btn.hidden = true;
+        return;
+      }
+      btn.textContent = `[E] ${prompt.label}`;
+      btn.hidden = false;
+    },
+    onInteract: (id) => {
+      if (id === "telescope") {
+        openConstellation();
+      } else if (id === "suv") {
+        showAbout();
+        toast("已打开随车档案，可直接在下方下载最新简历 ↗");
+      } else if (id === "postbox") {
+        toast("纸飞机已从邮筒飞出，打开「关于我」向我发信吧 ✈");
+        setTimeout(() => showAbout(), 550);
+      }
     },
     onArriveSecondary: (sec) => {
       previewDestination = -1;
@@ -482,13 +692,13 @@ try {
       previewDestination = -1;
       closeWork(false);
       const messages = {
-        wave: "你好呀，向你敬个礼！欢迎来到云海之上的好奇心小岛！",
-        jump: "起跳！继续探索小岛。",
-        stretch: "伸个懒腰，活动一下筋骨～",
-        hiphop: "街舞节奏起！来一段 Hip-hop～",
-        dance: "再来一段即兴摇摆街舞！",
-        sad: "偶尔也会有点小 emo，吹吹山顶的风就好啦。",
-        sit: "坐在浮岛边上，吹着风看看云海～",
+        wave: "你好呀，向你敬个礼！欢迎来到这座浮在云海上的好奇心小岛。",
+        jump: "起跳！脚步轻快一点，继续逛小岛。",
+        stretch: "伸个懒腰松松肩，在风里活动一下筋骨。",
+        hiphop: "街舞节奏起！随时在草坪上跳一段 Hip-hop。",
+        dance: "再来一段即兴摇摆，开心比什么都重要！",
+        sad: "偶尔电量告急小 emo 一下，在山顶吹吹风就好了。",
+        sit: "坐在悬崖木台上晃晃腿，听风穿过云海的声音。",
       };
       toast(
         reduced

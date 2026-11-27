@@ -1,4 +1,6 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const materials = new Map();
 export function mat(color, options = {}) {
@@ -14,7 +16,7 @@ export function mat(color, options = {}) {
 const sphere = new T.SphereGeometry(1, 14, 10),
   box = new T.BoxGeometry(1, 1, 1),
   cylinder = new T.CylinderGeometry(1, 1, 1, 10),
-  ico = new T.IcosahedronGeometry(1, 0);
+  ico = new T.IcosahedronGeometry(1, 1);
 
 export function mesh(g, geo, color, p = [0, 0, 0], s = [1, 1, 1]) {
   const m = new T.Mesh(geo, color?.isMaterial ? color : mat(color));
@@ -27,6 +29,15 @@ export function mesh(g, geo, color, p = [0, 0, 0], s = [1, 1, 1]) {
 }
 export const ball = (g, c, p, s) => mesh(g, sphere, c, p, s);
 export const block = (g, c, p, s) => mesh(g, box, c, p, s);
+export function roundedBlock(g, c, p, size, radius = 0.06) {
+  const geo = new RoundedBoxGeometry(...size, 2, radius);
+  const m = new T.Mesh(geo, c?.isMaterial ? c : mat(c));
+  m.position.set(...p);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
 export const cyl = (g, c, p, s) => mesh(g, cylinder, c, p, s);
 export const rock = (g, c, p, s) => mesh(g, ico, c, p, s);
 export function capsule(g, c, p, s) {
@@ -55,42 +66,248 @@ export function group(parent, p = [0, 0, 0]) {
 
 export { makeHiker, animateHiker } from "./avatar.js";
 
-export function pine(g, x, y, z, s = 1, leafMat, trunkMat) {
-  const t = group(g, [x, y, z]);
-  rod(t, trunkMat, [0, 0, 0], [0, 2.75 * s, 0], 0.095 * s);
-  for (let i = 0; i < 4; i++) {
-    const m = mesh(
-      t,
-      new T.ConeGeometry(1, 1, 7),
-      leafMat,
-      [0, (1.05 + i * 0.54) * s, 0],
-      [(0.78 - i * 0.13) * s, 1.32 * s, (0.78 - i * 0.13) * s],
-    );
-    m.rotation.y = i * 0.9;
+// Attach gentle vertex wind sway while keeping one compiled shader key across foliage clones.
+export function withWindSway(material, windUniform, strength = 0.055) {
+  material.customProgramCacheKey = () => `diorama-wind-${strength.toFixed(3)}`;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = windUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>\nuniform float uWindTime;`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float swayAmt = smoothstep(0.65, 2.8, position.y) * ${strength.toFixed(4)};
+        transformed.x += sin(uWindTime * 1.45 + position.y * 1.3 + position.z * 0.9) * swayAmt;
+        transformed.z += cos(uWindTime * 1.15 + position.x * 1.1) * swayAmt * 0.65;`,
+      );
+  };
+  return material;
+}
+
+// Sculpted clay/felt diorama puff with organic noise and vertical vertex-color shading (darker underside -> sunlit crown).
+export function displacedIco(radius = 1, detail = 2, squashY = 0.84, seed = 1) {
+  const base = new T.IcosahedronGeometry(radius, detail);
+  const geo = base.index ? base.toNonIndexed() : base;
+  if (base !== geo) base.dispose();
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len,
+      ny = y / len,
+      nz = z / len;
+    const lobe =
+      1 +
+      0.08 * Math.sin(nx * 3.7 + seed) * Math.cos(nz * 3.1 - seed) +
+      0.05 * Math.cos(ny * 4.3 + nx * 2.1 + seed * 1.9);
+    pos.setXYZ(i, x * lobe, y * lobe * squashY, z * lobe);
+    const shade = 0.82 + 0.3 * Math.max(0, Math.min(1, ny * 0.5 + 0.52));
+    colors[i * 3] = shade;
+    colors[i * 3 + 1] = shade;
+    colors[i * 3 + 2] = Math.min(1.06, shade * 1.01);
   }
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildTrunkMesh(trunkMat, height, baseR, topR, lean = 0.08, branches = []) {
+  const parts = [];
+  const curve = new T.CatmullRomCurve3([
+    new T.Vector3(0, 0, 0),
+    new T.Vector3(lean * 0.4, height * 0.48, lean * 0.2),
+    new T.Vector3(lean, height, -lean * 0.25),
+  ]);
+  const stem = new T.TubeGeometry(curve, 7, (baseR + topR) * 0.5, 7, false);
+  const sp = stem.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const t = Math.max(0, Math.min(1, sp.getY(i) / Math.max(0.1, height)));
+    const flare = t < 0.16 ? 1 + (0.16 - t) * 2.2 : 1 - t * 0.38;
+    const cx = lean * t,
+      cz = -lean * 0.25 * t;
+    sp.setX(i, cx + (sp.getX(i) - cx) * flare);
+    sp.setZ(i, cz + (sp.getZ(i) - cz) * flare);
+  }
+  stem.computeVertexNormals();
+  parts.push(stem.toNonIndexed());
+  stem.dispose();
+
+  for (const [start, end, r] of branches) {
+    const bc = new T.CatmullRomCurve3([
+      new T.Vector3(...start),
+      new T.Vector3((start[0] + end[0]) * 0.5, (start[1] + end[1]) * 0.5 + 0.06, (start[2] + end[2]) * 0.5),
+      new T.Vector3(...end),
+    ]);
+    const bg = new T.TubeGeometry(bc, 5, r, 6, false);
+    parts.push(bg.toNonIndexed());
+    bg.dispose();
+  }
+  parts.forEach((g) => g.deleteAttribute("uv"));
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((g) => g.dispose());
+  const m = new T.Mesh(merged, trunkMat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+const pineCanopyCache = new Map();
+function getPineCanopyGeometry(variant = 0) {
+  if (pineCanopyCache.has(variant)) return pineCanopyCache.get(variant);
+  const parts = [];
+  for (let i = 0; i < 4; i++) {
+    const r = 0.86 - i * 0.14;
+    const h = 1.15 - i * 0.1;
+    const cone = new T.ConeGeometry(r, h, 9, 3);
+    const pos = cone.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k),
+        y = pos.getY(k),
+        z = pos.getZ(k);
+      const a = Math.atan2(z, x);
+      const u = Math.max(0, Math.min(1, y / h + 0.5));
+      const scallop = 1 + 0.09 * Math.sin(a * 5 + i * 1.4 + variant) * (1 - u);
+      const sag = (1 - u) * -0.06;
+      pos.setXYZ(k, x * scallop, y + sag, z * scallop);
+      const shade = 0.8 + 0.3 * u + i * 0.03;
+      cols[k * 3] = shade;
+      cols[k * 3 + 1] = shade;
+      cols[k * 3 + 2] = Math.min(1.06, shade * 1.02);
+    }
+    cone.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
+    cone.translate(0, 1.08 + i * 0.52, 0);
+    cone.computeVertexNormals();
+    const ni = cone.toNonIndexed();
+    ni.deleteAttribute("uv");
+    parts.push(ni);
+    cone.dispose();
+  }
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((g) => g.dispose());
+  pineCanopyCache.set(variant, merged);
+  return merged;
+}
+
+const broadleafCache = new Map();
+function getBroadleafCanopyGeometry(variant = 0) {
+  if (broadleafCache.has(variant)) return broadleafCache.get(variant);
+  const offsets =
+    variant === 0
+      ? [
+          [0, 2.24, 0, 0.88],
+          [-0.42, 1.98, 0.24, 0.66],
+          [0.4, 2.02, -0.22, 0.64],
+          [0.05, 1.96, 0.38, 0.56],
+        ]
+      : [
+          [0.06, 2.28, -0.04, 0.84],
+          [-0.36, 2.04, -0.22, 0.68],
+          [0.38, 1.98, 0.26, 0.62],
+          [0, 2.48, 0.08, 0.54],
+        ];
+  const parts = offsets.map(([ox, oy, oz, rad], idx) => {
+    const p = displacedIco(rad, 2, 0.82, variant * 5 + idx * 1.7);
+    p.translate(ox, oy, oz);
+    p.deleteAttribute("uv");
+    return p;
+  });
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((g) => g.dispose());
+  broadleafCache.set(variant, merged);
+  return merged;
+}
+
+export function pine(g, x, y, z, s = 1, leafMat, trunkMat, variant = 0) {
+  const t = group(g, [x, y, z]);
+  t.scale.setScalar(s);
+  t.rotation.y = (variant * 2.1 + x * 0.7) % (Math.PI * 2);
+  t.add(buildTrunkMesh(trunkMat, 2.45, 0.11, 0.045, 0.04));
+  const canopy = new T.Mesh(getPineCanopyGeometry(variant % 2), leafMat);
+  canopy.castShadow = true;
+  canopy.receiveShadow = true;
+  t.add(canopy);
+  t.userData.canopy = canopy;
   return t;
 }
 
-export function roundTree(g, x, y, z, s = 1, leafMats, trunkMat) {
+export function roundTree(g, x, y, z, s = 1, leafMats, trunkMat, variant = 0) {
   const t = group(g, [x, y, z]);
-  rod(t, trunkMat, [0, 0, 0], [0, 2.05 * s, 0], 0.13 * s);
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.35;
-    rod(
-      t,
-      trunkMat,
-      [0, 0.95 * s, 0],
-      [Math.cos(a) * 0.52 * s, 1.9 * s, Math.sin(a) * 0.52 * s],
-      0.08 * s,
-    );
-    ball(
-      t,
-      leafMats[i % leafMats.length],
-      [Math.cos(a) * 0.4 * s, (2.0 + i * 0.16) * s, Math.sin(a) * 0.4 * s],
-      [0.76 * s, 0.78 * s, 0.72 * s],
-    );
-  }
+  t.scale.setScalar(s);
+  t.rotation.y = (variant * 1.7 + z * 0.9) % (Math.PI * 2);
+  t.add(
+    buildTrunkMesh(trunkMat, 1.88, 0.14, 0.075, 0.08, [
+      [
+        [0.03, 1.05, 0],
+        [-0.38, 1.88, 0.2],
+        0.06,
+      ],
+      [
+        [0.03, 1.15, 0],
+        [0.36, 1.92, -0.18],
+        0.055,
+      ],
+    ]),
+  );
+  const matChoice = Array.isArray(leafMats) ? leafMats[variant % leafMats.length] : leafMats;
+  const canopy = new T.Mesh(getBroadleafCanopyGeometry(variant % 2), matChoice);
+  canopy.castShadow = true;
+  canopy.receiveShadow = true;
+  t.add(canopy);
+  t.userData.canopy = canopy;
   return t;
+}
+
+export function blossomTree(g, x, y, z, s = 1, leafMat, trunkMat, variant = 0) {
+  const t = group(g, [x, y, z]);
+  t.scale.setScalar(s);
+  t.rotation.y = (variant * 2.4 + x) % (Math.PI * 2);
+  t.add(
+    buildTrunkMesh(trunkMat, 1.72, 0.12, 0.06, 0.11, [
+      [
+        [0.04, 0.95, 0],
+        [-0.42, 1.75, 0.22],
+        0.05,
+      ],
+      [
+        [0.05, 1.1, 0],
+        [0.44, 1.8, -0.15],
+        0.05,
+      ],
+    ]),
+  );
+  const canopy = new T.Mesh(getBroadleafCanopyGeometry((variant + 1) % 2), leafMat);
+  canopy.castShadow = true;
+  canopy.receiveShadow = true;
+  t.add(canopy);
+  t.userData.canopy = canopy;
+  return t;
+}
+
+export function hangingVine(parent, start, end, radius, trunkMat, leafMat, seed = 1) {
+  const A = new T.Vector3(...start),
+    B = new T.Vector3(...end);
+  const mid1 = A.clone().lerp(B, 0.35).add(new T.Vector3(Math.sin(seed) * 0.24, 0, Math.cos(seed) * 0.24));
+  const mid2 = A.clone().lerp(B, 0.72).add(new T.Vector3(-Math.cos(seed * 2) * 0.2, 0, Math.sin(seed * 2) * 0.2));
+  const geo = new T.TubeGeometry(new T.CatmullRomCurve3([A, mid1, mid2, B]), 10, radius, 5, false);
+  const m = new T.Mesh(geo, trunkMat);
+  m.castShadow = false;
+  parent.add(m);
+  if (leafMat) {
+    for (const pt of [mid1, mid2]) {
+      const puff = new T.Mesh(displacedIco(radius * 2.6, 1, 0.8, seed), leafMat);
+      puff.position.copy(pt);
+      puff.castShadow = false;
+      parent.add(puff);
+    }
+  }
+  return m;
 }
 
 export function cloudCluster(g, cloudMat, scale = 1, seed = 0) {
@@ -170,58 +387,4 @@ export function lantern(g, x, y, z, glowMat) {
   glass.castShadow = false;
   cyl(g, "#c89752", [x, y + 0.37, z], [0.17, 0.06, 0.17]);
   return torus(g, "#9c7848", [x, y + 0.5, z], 0.1, 0.017);
-}
-
-// Temporary camp props for Stage 1 (replaced in Stage 2 by the 5 bespoke personal landmarks).
-function campTent(g, glowMat) {
-  const geo = new T.ConeGeometry(1.45, 1.65, 4, 1, false);
-  geo.rotateY(Math.PI / 4);
-  mesh(g, geo, "#dba178", [0, 0.85, 0], [1.2, 1, 1]);
-  const door = new T.Shape();
-  door.moveTo(-0.62, 0);
-  door.lineTo(0.62, 0);
-  door.lineTo(0, 1.18);
-  door.closePath();
-  mesh(g, new T.ShapeGeometry(door), "#304e48", [0, 0.1, 1.02]);
-  block(g, "#e7c28c", [0, 0.04, 1.32], [1.2, 0.06, 0.65]);
-  lantern(g, 1.35, 0.08, 0.35, glowMat);
-}
-
-function campDesk(g, glowMat) {
-  cyl(g, "#bb9771", [0, 0.65, 0], [0.95, 0.12, 0.68]);
-  for (const a of [0, 2.1, 4.2])
-    rod(g, "#8b7256", [0, 0.6, 0], [Math.cos(a) * 0.7, 0, Math.sin(a) * 0.5], 0.055);
-  block(g, "#394452", [0, 0.74, 0.05], [0.7, 0.05, 0.45]);
-  const screen = block(g, glowMat, [0, 0.98, -0.16], [0.68, 0.44, 0.04]);
-  screen.rotation.x = -0.16;
-  lantern(g, 0.7, 0.74, 0.25, glowMat);
-}
-
-function campSummit(g, glowMat) {
-  // Simple summit cairn + telescope placeholder for Stage 1.
-  rock(g, "#8c8d8a", [-0.25, 0.32, -0.15], [0.65, 0.45, 0.55]);
-  rod(g, "#746455", [0.2, 0, 0.1], [0.2, 1.35, 0.1], 0.045);
-  const scope = cyl(g, "#d4b782", [0.2, 1.42, 0.1], [0.13, 0.85, 0.13]);
-  scope.rotation.z = 0.82;
-  scope.rotation.y = 0.35;
-  lantern(g, -0.6, 0.1, 0.45, glowMat);
-}
-
-function campRadio(g, glowMat) {
-  block(g, "#c79e72", [0, 0.75, 0], [1.45, 1.45, 1.25]);
-  const roof = new T.ConeGeometry(1.28, 0.85, 4);
-  roof.rotateY(Math.PI / 4);
-  mesh(g, roof, "#6d7d74", [0, 1.88, 0], [1.1, 1, 0.95]);
-  rod(g, "#606b73", [0.45, 1.9, -0.25], [0.45, 2.95, -0.25], 0.03);
-  ball(g, glowMat, [0.45, 3.0, -0.25], [0.09, 0.09, 0.09]);
-  lantern(g, -0.88, 0.08, 0.5, glowMat);
-}
-
-export function landmark(index, glowMat) {
-  const g = new T.Group();
-  if (index === 0) campTent(g, glowMat);
-  else if (index === 1) campDesk(g, glowMat);
-  else if (index === 2) campSummit(g, glowMat);
-  else campRadio(g, glowMat);
-  return g;
 }

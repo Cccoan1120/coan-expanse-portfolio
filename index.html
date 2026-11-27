@@ -4,32 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#dce9f2" />
-    <link rel="icon" type="image/png" href="/assets/coanverse-icon.png" />
+    <link rel="icon" type="image/png" href="/assets/coans-isle-icon.png" />
     <meta
       name="description"
       content="你好，我是陈宵瀚。这里是我浮在云海之上的好奇心小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。"
     />
-    <meta property="og:title" content="霄汉无垠 · COANVERSE | Coan Chen" />
+    <meta property="og:title" content="宵瀚浮屿 · Coan's Isle | Coan Chen" />
     <meta property="og:description" content="世界动荡，我不摇晃。来逛逛陈宵瀚浮在云海之上的好奇心小岛。" />
     <meta property="og:image" content="/assets/og-island.webp" />
-    <title>霄汉无垠 · COANVERSE | Coan Chen</title>
+    <title>宵瀚浮屿 · Coan's Isle | Coan Chen</title>
   </head>
   <body data-theme="dawn">
     <main id="app">
-      <div id="world" aria-label="霄汉无垠三维浮岛场景"></div>
+      <div id="world" aria-label="宵瀚浮屿三维浮岛场景"></div>
       <div class="edge-light" aria-hidden="true"></div>
       <div id="loading" role="status">
         <div class="loading-cloud loading-cloud-left" aria-hidden="true"></div>
         <div class="loading-cloud loading-cloud-right" aria-hidden="true"></div>
         <div class="loading-content">
           <div class="loading-island">✳</div>
-          <p>正在拨开云海，展开好奇心小岛…</p>
+          <p>正在拨开云海，准备登上好奇心小岛…</p>
           <span>世界动荡，我不摇晃 · STEADY IN A SHIFTING WORLD</span>
         </div>
       </div>
       <header class="topbar">
         <button id="home" class="brand" aria-label="显示欢迎介绍">
-          <img class="brand-wordmark" src="/assets/coanverse-logo.webp" alt="霄汉无垠 COANVERSE" width="1651" height="396" />
+          <img class="brand-wordmark brand-mark-3d" src="/assets/coans-isle-logo.webp" alt="宵瀚浮屿 Coan's Isle" width="512" height="512" />
+          <span class="brand-copy" aria-hidden="true">
+            <strong>宵瀚浮屿</strong>
+            <small>COAN'S ISLE</small>
+          </span>
         </button>
         <div class="top-controls">
           <div class="theme-picker" role="group" aria-label="天色主题">
@@ -68,16 +72,17 @@
         </div>
       </header>
       <section id="welcome" class="welcome">
-        <p class="eyebrow"><span></span> WELCOME TO COANVERSE</p>
+        <p class="eyebrow"><span></span> WELCOME TO COAN'S ISLE</p>
         <h1>
-          欢迎来到<br /><span>霄汉无垠<span class="title-dot">。</span></span>
+          欢迎来到<br /><span>宵瀚浮屿<span class="title-dot">。</span></span>
         </h1>
         <div class="welcome-story">
           <p>你好，我是陈宵瀚。</p>
-          <p>目前在北京读研，也在实习中探索真实的商业世界。喜欢旅行、徒步、播客，也喜欢用 AI 和代码把脑海中的奇思妙想变成现实。</p>
-          <p>这里是我的一座小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。</p>
+          <p>目前在北京读研，也深入商业一线做 AI 产品与增长实习。工作之余喜欢徒步夜爬、远行自驾与播客，也热衷用 AI 和代码把脑海里的想法亲手变成真实工具。</p>
+          <p>这里是我的一座好奇心小岛——收藏着一路走来的经历、作品，以及那些尚未停下的提问。</p>
         </div>
-        <p class="welcome-identity">会计硕士 / AI 探索者 / Vibe Coding 爱好者</p>
+        <p class="welcome-identity">北语会计硕士 / AI 产品实践者 / Vibe Coding 爱好者</p>
+        <p class="welcome-now"><span>NOW</span> 北京读研 · AI 产品与评估 · Vibe Coding</p>
         <div class="welcome-instructions">
           <p>
             <span class="instruction-symbol">↔</span><b>拖动环顾</b
@@ -179,20 +184,24 @@
           <button data-avatar-action="sit" aria-label="走到岛边坐下看云海">坐岛边</button>
           <button id="hat-toggle" aria-label="戴上或摘下牛仔帽" aria-pressed="false">牛仔帽</button>
         </div>
-        <button id="overview" class="overview-button">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-          >
-            <circle cx="12" cy="12" r="8" />
-            <path d="M4 12h16M12 4c5 4 5 12 0 16-5-4-5-12 0-16Z" />
-          </svg>
-          全岛视角 <span>↗</span>
-        </button>
+        <div class="camera-strip" role="group" aria-label="视角与拍照">
+          <button id="overview" class="overview-button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <path d="M4 12h16M12 4c5 4 5 12 0 16-5-4-5-12 0-16Z" />
+            </svg>
+            全岛视角 <span>↗</span>
+          </button>
+          <button id="camera-mode" class="overview-button" aria-pressed="false" aria-label="切换人物跟随视角">跟随视角</button>
+          <button id="photo-mode-btn" class="overview-button" aria-label="拍一张小岛明信片">明信片 ↗</button>
+        </div>
         <div class="minimap" aria-label="全岛等高线位置图">
           <span class="map-north" aria-hidden="true">N</span>
           <div class="map-island">
@@ -216,11 +225,13 @@
           class="category-nav"
           aria-label="前往作品分类"
         ></nav>
-        <div class="discovery" aria-label="足迹徽章进度">
+        <div class="discovery" aria-label="探索与足迹进度">
+          <span class="spark-pill" aria-label="好奇火花收集进度">✦ <b id="spark-count">00</b>/<span id="spark-total">08</span></span>
           <span id="visited-count">00</span
           ><span>/ <b id="camp-total">04</b><small>足迹徽章</small><span id="badge-pips" class="badge-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
         </div>
       </footer>
+      <button id="interact-prompt" class="interact-prompt" hidden aria-live="polite"></button>
       <div id="walk-status" class="walk-status" role="status">
         跟着微光，沿山路发现沿途的故事
       </div>
@@ -237,7 +248,7 @@
         </button>
         <p class="eyebrow">A FIELD GUIDE</p>
         <h2>小岛漫游指南</h2>
-        <p class="scene-name">好奇心小岛 · 霄汉之上</p>
+        <p class="scene-name">宵瀚浮屿 · 云海之上的好奇心小岛</p>
         <p class="help-intro">
           没有固定路线，好奇心就是你的指南针。
         </p>
@@ -248,21 +259,21 @@
           </div>
           <div>
             <dt>自由行走与爬山</dt>
-            <dd>点击草地或山路行走，也可使用 WASD / 方向键；沿盘山小路可以一直爬到东猴顶山顶。</dd>
+            <dd>点击草地或石阶即可行走，也支持 WASD / 方向键漫步、空格轻跳；沿盘山小路能一路登上东猴顶观景台。</dd>
           </div>
           <div>
             <dt>互动彩蛋</dt>
-            <dd>点击工作台周围悬浮的作品图标可直接打开对应作品；点击人物敬礼、按空格跳跃，还可以让人物「舒展」「街舞」「委屈」「坐岛边」看云海或点击「牛仔帽」切换造型；集齐全部 4 枚足迹徽章解锁山顶日出与庆祝街舞。</dd>
+            <dd>点击工作台悬浮图标可直达具体作品；点击人物或按 1–7 触发动作，走近望远镜 / 越野车 / 邮筒按 E 有惊喜交互，沿途还能拾取 8 颗好奇火花；按 P 可拍摄小岛明信片，集齐 4 枚真走到的足迹徽章即在山顶亮起金光。</dd>
           </div>
           <div>
             <dt>发现故事</dt>
             <dd>
-              点击底部分类会立即打开故事并平滑移动镜头；点击岛上地标或等高线小地图标记，会在到达后打开。
+              点击底部分类可边走边看详情；点击岛上气泡地标或等高线小地图圆点，会在角色真正走近后为你展开。
             </dd>
           </div>
           <div>
             <dt>切换天色</dt>
-            <dd>晨曦、暮色、星野对应不同光影，星野里人物会自动亮起头灯，营地故事和你的位置保持不变。</dd>
+            <dd>晨曦、暮色、星野对应不同光影；切入星野夜爬模式时，小人会自动戴上头灯照亮山路。</dd>
           </div>
         </dl>
         <p class="help-foot">
@@ -282,6 +293,26 @@
         <p id="music-status" role="status">点击加载后，在播放器中选择歌曲播放。</p>
         <p class="music-note">可播放曲目以网易云提供为准，完整歌单可前往网易云查看。</p>
       </dialog>
+      <dialog id="constellation-dialog" aria-labelledby="constellation-title">
+        <button id="close-constellation" class="close-button" aria-label="关闭星座图">×</button>
+        <p class="eyebrow">EAST MONKEY PEAK OBSERVATORY</p>
+        <h2 id="constellation-title">浮屿星图 · 技能与探索星座</h2>
+        <p class="help-intro">从山顶望远镜望出去的四片星座，记录着我在 AI、开发、商业与田野之间的探索。点击星点查看详情。</p>
+        <svg id="constellation-svg" viewBox="0 0 540 320" role="group" aria-label="能力与探索星座交互图"></svg>
+        <div id="constellation-detail" class="constellation-detail"></div>
+      </dialog>
+      <div id="photo-frame" class="photo-frame" hidden role="region" aria-label="小岛明信片拍照模式">
+        <div class="photo-corners" aria-hidden="true"></div>
+        <div class="photo-hud">
+          <span>明信片取景中 · 拖动调整机位</span>
+          <div class="photo-controls">
+            <button id="photo-theme">切换天色</button>
+            <button id="photo-pose">换个动作</button>
+            <button id="photo-save" class="primary-button">保存明信片 PNG</button>
+            <button id="photo-exit">退出</button>
+          </div>
+        </div>
+      </div>
       <div id="fallback" hidden>
         <h2>这座小岛需要 WebGL 支持</h2>
         <p>仍可通过下方分类阅读内容。换用支持 WebGL 的浏览器即可自由漫游。</p>
