@@ -6,7 +6,7 @@ export const playlists = Object.freeze([
   { id: '5076728029', name: '哒' },
 ]);
 
-export function mountMusic({ beforeLoad, onOpen } = {}) {
+export function mountMusic({ beforeLoad, onOpen, onPlayChange } = {}) {
   const get = id => document.getElementById(id);
   const dialog = get('music-dialog'), toggle = get('music-toggle');
   const select = get('music-playlist'), load = get('music-load');
@@ -22,6 +22,7 @@ export function mountMusic({ beforeLoad, onOpen } = {}) {
     load.textContent = '加载播放器';
     toggle.classList.remove('has-music');
     status.textContent = message;
+    onPlayChange?.(false);
   };
   updateLink();
   select.addEventListener('change', () => {
@@ -39,6 +40,7 @@ export function mountMusic({ beforeLoad, onOpen } = {}) {
     load.textContent = '停止播放';
     toggle.classList.add('has-music');
     status.textContent = '正在连接网易云音乐…';
+    onPlayChange?.(true);
     timeout = setTimeout(() => {
       status.textContent = '如果播放器无法加载，请在网易云打开歌单。';
     }, 12000);

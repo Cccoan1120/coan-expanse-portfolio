@@ -109,3 +109,46 @@ test('Music loads only on request, switches the four playlists, stops and coexis
   await expect(page.locator('#music-player iframe')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Cowboy hat toggle, banner illustrations and panel scroll separation', async ({ page }, testInfo) => {
+  await explore(page);
+  const hat = page.locator('#hat-toggle');
+  await expect(hat).toHaveAttribute('aria-pressed', 'false');
+  await hat.click();
+  await expect(hat).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#world')).toHaveAttribute('data-hat', 'true');
+  await hat.click();
+  await expect(hat).toHaveAttribute('aria-pressed', 'false');
+
+  // Verify the custom mocap actions trigger cleanly and meet minimum tap target sizes.
+  for (const action of ['stretch', 'hiphop', 'sad']) {
+    const btn = page.locator(`[data-avatar-action="${action}"]`);
+    const box = await btn.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await btn.click();
+    await expect(page.locator('#world')).toHaveAttribute('data-action', action);
+  }
+  const sitBtn = page.locator('[data-avatar-action="sit"]');
+  const sitBox = await sitBtn.boundingBox();
+  expect(sitBox.width).toBeGreaterThanOrEqual(44);
+  expect(sitBox.height).toBeGreaterThanOrEqual(44);
+
+  // No secondary stand-up stage landmark label exists.
+  await expect(page.locator('.landmark-label')).toHaveCount(0);
+
+  // Bespoke banner loads per camp, and close button sits above .panel-scroll (never overlaps scrolled content).
+  await page.locator('#category-nav button').nth(2).click();
+  await expect(page.locator('#panel-banner')).toHaveAttribute('src', '/assets/panel-research.webp');
+  await expect.poll(() => page.locator('#panel-banner').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  const closeBox = await page.locator('#close-work').boundingBox();
+  const scrollBox = await page.locator('#work-scroll').boundingBox();
+  expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(scrollBox.y + 2);
+
+  // On desktop, walk-status stays left of the open drawer (not occluded).
+  if (testInfo.project.name === 'desktop') {
+    const statusBox = await page.locator('#walk-status').boundingBox();
+    const panelBox = await page.locator('#work').boundingBox();
+    expect(statusBox.x + statusBox.width).toBeLessThanOrEqual(panelBox.x + 20);
+  }
+});

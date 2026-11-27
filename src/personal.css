@@ -1,8 +1,243 @@
-/* Personal content adaptations; the island's scene, paper and themes stay native. */
-body { --soft: #526457; }
-body[data-theme="desert"] { --soft: #70563e; --accent: #805730; --stamp: #805730; }
-body[data-theme="ocean"] { --soft: #47677f; --accent: #3d6583; --stamp: #3d6583; }
-.welcome-story, .welcome-note, .welcome-instructions p, .welcome .eyebrow { color: #3a5c4e; }
+/* Theme-reactive UI chrome tokens for dawn / dusk / night. */
+body[data-theme="dawn"] { --soft: #486268; }
+body[data-theme="dusk"] { --soft: #6b484a; --accent: #9d4830; --stamp: #9d4830; }
+body[data-theme="night"] { --soft: #b2c2de; --accent: #e8c073; --stamp: #e8c073; }
+body[data-theme="night"] .brand-wordmark { filter: brightness(0) invert(1) opacity(0.92); }
+.theme-picker,
+.round-button,
+.contact-button,
+.avatar-actions,
+.overview-button,
+.category-nav,
+.camp-label,
+.landmark-label,
+.walk-status,
+#toast {
+  background: var(--chrome-bg);
+  border-color: var(--chrome-border);
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+}
+.theme-picker button { color: var(--soft); min-height: 34px; }
+.theme-picker button[aria-pressed="true"] { background: var(--chrome-solid); color: var(--accent); }
+.round-button:hover,
+.overview-button:hover,
+.contact-button:hover { background: var(--chrome-solid); }
+.overview-button span,
+.world-caption > span,
+.world-caption p,
+.discovery > span:last-child,
+.map-caption,
+.map-north { color: var(--soft); }
+.discovery { color: var(--ink); }
+
+/* Cloud-parting loading transition */
+#loading {
+  background: linear-gradient(180deg, #b8d6ec 0%, #e7eff6 55%, #f8e5d0 100%);
+  overflow: hidden;
+  transition: opacity 0.75s ease;
+}
+.loading-cloud {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 65%;
+  background: radial-gradient(ellipse at center, #fffdf8 0%, #f1f4f8e0 55%, transparent 78%);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease;
+}
+.loading-cloud-left { left: -12%; }
+.loading-cloud-right { right: -12%; }
+#loading.loaded .loading-cloud-left { transform: translateX(-32%); opacity: 0; }
+#loading.loaded .loading-cloud-right { transform: translateX(32%); opacity: 0; }
+.loading-content { position: relative; z-index: 1; text-align: center; }
+
+/* Fix #4: Compact welcome panel so 1440x900 shows full motto with zero clipping; hide island labels until exploring. */
+.welcome {
+  top: clamp(92px, 10.5vh, 124px);
+  bottom: 92px;
+  width: 392px;
+}
+.welcome .eyebrow { margin-bottom: 14px; }
+.welcome h1 { margin-bottom: 14px; line-height: 1.32; }
+.welcome-story { line-height: 1.8; margin-bottom: 12px; }
+.welcome-story p { margin: 0 0 8px; }
+.welcome-identity { margin: 0 0 14px; }
+.welcome-instructions { padding-top: 10px; width: 100%; }
+.welcome-instructions p { margin: 6px 0; }
+.welcome-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; }
+.welcome .primary-button { margin-top: 0; width: 204px; padding: 13px 18px; }
+.welcome .channel-link { width: auto; gap: 8px; padding: 10px 4px; }
+.welcome-note { margin-top: 10px; }
+.brand-footer { margin-top: 16px; padding-top: 12px; }
+body:not(.exploring) #camp-labels { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+body.exploring #camp-labels { opacity: 1; transition: opacity 0.35s ease; }
+
+/* Secondary landmark label (Stand-up Comedy Stage) */
+.landmark-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-radius: 20px;
+  padding: 7px 13px 7px 9px;
+  box-shadow: 0 3px 18px #365c4c14;
+  border: 1px solid var(--chrome-border);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  transition: opacity 0.2s, background 0.2s;
+}
+.landmark-label > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 10px;
+}
+.landmark-label > i {
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.landmark-label:hover,
+.landmark-label.near,
+.landmark-label.hovered { background: var(--chrome-solid); }
+.landmark-label.out-of-view { opacity: 0; pointer-events: none; }
+.panel-open .landmark-label { opacity: 0.6; }
+
+/* Fix #5: Contour minimap + clean N spacing + dead-center bottom bar grid. */
+.island-tools { gap: 14px; }
+.minimap {
+  background: var(--chrome-bg);
+  border-color: var(--chrome-border);
+  backdrop-filter: blur(10px);
+  padding: 18px 10px 22px;
+  height: 146px;
+}
+.map-north {
+  top: 4px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 9px;
+  font-weight: 600;
+}
+.map-island {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.map-contour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.contour-land { fill: color-mix(in srgb, var(--accent) 20%, transparent); stroke: color-mix(in srgb, var(--ink) 28%, transparent); stroke-width: 0.55; }
+.contour-ring { fill: none; stroke: color-mix(in srgb, var(--ink) 16%, transparent); stroke-width: 0.35; stroke-dasharray: 1.2 1.2; }
+.contour-peak { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: color-mix(in srgb, var(--ink) 24%, transparent); stroke-width: 0.4; }
+.contour-peak-inner { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: color-mix(in srgb, var(--ink) 32%, transparent); stroke-width: 0.4; }
+.contour-trail { fill: none; stroke: var(--stamp); stroke-width: 0.75; stroke-linecap: round; stroke-dasharray: 1.4 0.9; opacity: 0.85; }
+.contour-pool { fill: #6ec3c599; }
+.map-site-secondary {
+  position: absolute;
+  translate: -50% -50%;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--chrome-solid);
+  background: var(--stamp);
+  border-radius: 3px;
+  rotate: 45deg;
+  padding: 0;
+}
+.map-site-secondary::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+#map-player { background: var(--accent); outline-color: var(--chrome-solid); }
+.map-caption i { background: var(--accent); }
+
+@media (min-width: 1101px) {
+  .bottom-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .category-nav { justify-self: center; }
+  .discovery { justify-self: end; }
+  /* Fix #3: Keep walk-status centered over open left canvas & above drawer z-index. */
+  .walk-status { z-index: 8; }
+  body.panel-open .walk-status {
+    left: calc(50% - min(295px, 23.5vw));
+  }
+}
+@media (max-width: 1100px) {
+  .walk-status { z-index: 8; }
+  body.panel-open .walk-status { opacity: 0; }
+}
+
+/* Footprint badge pips in discovery meter */
+.badge-pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.badge-pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--stamp);
+  background: transparent;
+  transition: background 0.3s, transform 0.3s;
+}
+.badge-pips i.collected {
+  background: var(--stamp);
+  transform: scale(1.15);
+  box-shadow: 0 0 6px var(--glow);
+}
+
+#hat-toggle[aria-pressed="true"] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+.primary-button { background: var(--btn-bg); color: var(--btn-ink); }
+.primary-button:hover { background: var(--btn-hover); }
+.channel-link { color: var(--soft); }
+.welcome-story, .welcome-note, .welcome-instructions p, .welcome .eyebrow, .welcome-identity, .brand-footer { color: var(--soft); }
+.welcome-instructions b, .welcome h1 { color: var(--ink); }
+.camp-label:hover, .camp-label.near, .camp-label.hovered { background: var(--chrome-solid); }
+.camp-label > span:first-child { border-color: var(--line); color: var(--soft); }
+.category-nav button:hover, .category-nav button.active { background: var(--chrome-active); }
+.work-panel { border-color: var(--chrome-border); }
+dialog { background: var(--paper); color: var(--ink); border-color: var(--chrome-border); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+dialog .help-intro, dialog dd, dialog .help-foot { color: var(--soft); }
+.touch-pad button { background: var(--chrome-bg); color: var(--ink); border-color: var(--chrome-border); }
+.touch-pad > span { color: var(--soft); }
+body[data-theme="night"] .edge-light {
+  background:
+    linear-gradient(90deg, rgba(10, 16, 34, 0.55), transparent 42%),
+    linear-gradient(0deg, rgba(10, 16, 34, 0.58), transparent 22%, transparent 80%, rgba(10, 16, 34, 0.45));
+}
+body[data-theme="dusk"] .edge-light {
+  background:
+    linear-gradient(90deg, rgba(252, 224, 200, 0.48), transparent 42%),
+    linear-gradient(0deg, rgba(240, 200, 178, 0.45), transparent 22%, transparent 80%, rgba(248, 218, 198, 0.45));
+}
+body[data-theme="dawn"] .edge-light {
+  background:
+    linear-gradient(90deg, rgba(242, 246, 250, 0.52), transparent 42%),
+    linear-gradient(0deg, rgba(240, 236, 228, 0.48), transparent 22%, transparent 80%, rgba(235, 244, 252, 0.48));
+}
+@media (max-width: 1100px) {
+  .welcome { background: var(--chrome-bg); border-color: var(--chrome-border); }
+}
 .brand-wordmark { display: block; width: 210px; height: auto; }
 .brand { min-height: 44px; }
 .welcome-story p { margin: 0 0 12px; }
@@ -13,9 +248,9 @@ body[data-theme="ocean"] { --soft: #47677f; --accent: #3d6583; --stamp: #3d6583;
 .brand-slogan { font-size: 14px; line-height: 1.8; }
 .brand-footer .brand-slogan-english { font-size: 9px; line-height: 1.8; letter-spacing: .6px; margin-top: 6px; }
 .brand-footer .brand-signature { font-size: 11px; margin-top: 12px; padding-bottom: 4px; }
-.contact-button { background: #fffdf3d9; border-radius: 22px; min-height: 44px; padding: 9px 16px; white-space: nowrap; font-size: 12px; }
-.avatar-actions { display: flex; gap: 4px; border: 1px solid #fff9; border-radius: 24px; background: #fffdf3e8; padding: 2px; }
-.avatar-actions button { min-width: 52px; min-height: 44px; border-radius: 22px; color: var(--ink); background: transparent; font-size: 12px; }
+.contact-button { background: var(--chrome-bg); border: 1px solid var(--chrome-border); color: var(--ink); border-radius: 22px; min-height: 44px; padding: 9px 16px; white-space: nowrap; font-size: 12px; }
+.avatar-actions { display: flex; gap: 2px; border: 1px solid var(--chrome-border); border-radius: 24px; background: var(--chrome-bg); padding: 2px; }
+.avatar-actions button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 22px; color: var(--ink); background: transparent; font-size: 12px; white-space: nowrap; }
 .avatar-actions button:hover, .avatar-actions button:focus-visible { background: var(--paper-deep); }
 body:not(.exploring) .avatar-actions { display: none; }
 .panel-open .avatar-actions { visibility: hidden; }
@@ -34,14 +269,13 @@ body:not(.exploring) .avatar-actions { display: none; }
 #music-player iframe { display: block; width: 100%; height: 450px; border: 0; background: #fff; }
 #music-status, #music-dialog .music-note { margin: 12px 0 0; font-size: 12px; line-height: 1.7; color: var(--soft); }
 #music-dialog .music-note { font-size: 11px; }
-.brand-copy small { color: #436254; }
-.theme-picker button { color: #456454; min-height: 34px; }
+.brand-copy small { color: var(--soft); }
 .category-nav button { color: var(--ink); min-height: 44px; }
-.category-nav button > span { color: #65724e; }
+.category-nav button > span { color: var(--soft); }
 .category-nav button.visited > span { color: var(--ink); }
 .category-nav button[aria-current="true"] { background: var(--paper-deep); }
 .camp-label { min-height: 36px; }
-.map-site::after { content: ""; position: absolute; inset: -18px; border-radius: 50%; }
+.map-site::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 .work-panel { overscroll-behavior: contain; }
 .work-panel .close-button, #close-evidence { width: 44px; height: 44px; }
 .work-panel .panel-body h2 { font-size: clamp(22px, 2.2vw, 29px); overflow-wrap: anywhere; }
@@ -73,7 +307,7 @@ body:not(.exploring) .avatar-actions { display: none; }
 .hike-heading time, .screening-copy > time { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .hike-heading h3 { font-family: "Songti SC", serif; font-size: 26px; font-weight: 500; margin: 8px 0 16px; scroll-margin-top: 24px; }
 .hike-stop { width: 100%; display: flex; align-items: center; gap: 16px; padding: 8px 0; text-align: left; background: transparent; }
-.hike-stop img { width: 88px; height: 72px; flex: 0 0 auto; object-fit: cover; border-radius: 8px; }
+.hike-stop img { width: 88px; height: 72px; flex: 0 0 auto; object-fit: cover; border-radius: 8px; background: var(--paper-deep); }
 .hike-stop > span:nth-child(2) { display: grid; gap: 8px; flex: 1; }
 .hike-stop time { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .hike-stop strong { font-size: 17px; font-weight: 500; }
@@ -143,10 +377,11 @@ body:not(.exploring) .avatar-actions { display: none; }
 .podcast-overview .ex-metrics { margin-top: 0; }
 .podcast-overview p { font-size: 13px; }
 .listening-record { width: 100%; }
+/* Fix #7: Style non-interactive hobby tags as clean pills, not underlined links. */
 .other-interests { margin: 28px 0; padding-top: 18px; border-top: 1px solid var(--line); }
 .other-interests h3 { font-size: 14px; margin-bottom: 12px; }
-.other-interests ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--soft); }
-.other-interests li { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.other-interests ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; color: var(--ink); }
+.other-interests li { border: 1px solid var(--line); background: var(--paper-deep); border-radius: 999px; padding: 5px 13px; }
 .screening .poster img { object-position: center 35%; }
 .paper-links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .tiny-label { line-height: 1.8; }
@@ -195,6 +430,8 @@ body:not(.exploring) .avatar-actions { display: none; }
   .category-nav { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
   .category-nav button { padding: 7px 2px; font-size: 11px; gap: 4px; }
   .touch-pad { grid-template: repeat(3,44px) / repeat(3,44px); left: 14px; }
+  .avatar-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 196px; border-radius: 18px; padding: 2px; gap: 2px; }
+  .avatar-actions button { min-width: 44px; min-height: 44px; padding: 0 5px; font-size: 11px; }
   .minimap { width: 108px; height: 124px; }
   .project-logo { width: 48px; height: 48px; }
   .project-cover, .journal-cover { display: block; }

@@ -15,12 +15,12 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 960 }], ['mob
   await page.locator('#loading').waitFor({ state: 'hidden' });
   await page.screenshot({ path: path.join(output, `${name}-welcome.png`) });
   await page.locator('#explore').click();
-  for (const theme of ['forest', 'desert', 'ocean']) {
+  for (const theme of ['dawn', 'dusk', 'night']) {
     await page.locator(`.theme-picker [data-theme="${theme}"]`).click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(output, `${name}-${theme}.png`) });
   }
-  await page.locator('.theme-picker [data-theme="forest"]').click();
+  await page.locator('.theme-picker [data-theme="dawn"]').click();
   for (const [section, hash] of [['experience', 'experience'], ['project', 'project-mine'], ['apply-assistant', 'project-apply-assistant'], ['research', 'project-smart-agriculture-live'], ['life', 'life'], ['travel', 'interest-travel'], ['podcasts', 'interest-podcasts'], ['blog', 'blog']]) {
     await page.goto(`${base}/#${hash}`);
     await page.locator('#work').waitFor({ state: 'visible' });

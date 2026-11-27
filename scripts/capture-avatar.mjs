@@ -51,6 +51,7 @@ const figures=[];
 for(const [i,angle] of [0,Math.PI*.39,Math.PI].entries()){
  const figure=makeHiker();figure.position.set((i-1)*3.02,-.025,0);figure.rotation.y=angle;scene.add(figure);figures.push(figure);
 }
+await Promise.all(figures.map(f => f.userData.ready));
 renderer.render(scene,camera);
 // Exercise both animated and reduced-motion poses on the actual rig.
 for (const figure of figures) {

@@ -3,35 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <meta name="theme-color" content="#d5eef0" />
+    <meta name="theme-color" content="#dce9f2" />
     <link rel="icon" type="image/png" href="/assets/coanverse-icon.png" />
     <meta
       name="description"
-      content="你好，我是陈宵瀚。这里是我的一座小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。"
+      content="你好，我是陈宵瀚。这里是我浮在云海之上的好奇心小岛，收藏着一路走来的经历、作品，以及那些尚未结束的好奇心。"
     />
+    <meta property="og:title" content="霄汉无垠 · COANVERSE | Coan Chen" />
+    <meta property="og:description" content="世界动荡，我不摇晃。来逛逛陈宵瀚浮在云海之上的好奇心小岛。" />
+    <meta property="og:image" content="/assets/og-island.webp" />
     <title>霄汉无垠 · COANVERSE | Coan Chen</title>
   </head>
-  <body data-theme="forest">
+  <body data-theme="dawn">
     <main id="app">
-      <div id="world" aria-label="霄汉无垠三维场景"></div>
+      <div id="world" aria-label="霄汉无垠三维浮岛场景"></div>
       <div class="edge-light" aria-hidden="true"></div>
       <div id="loading" role="status">
-        <div class="loading-island">✳</div>
-        <p>正在为你展开一座好奇心小岛…</p>
-        <span>A LITTLE WORLD, ENDLESS POSSIBILITIES.</span>
+        <div class="loading-cloud loading-cloud-left" aria-hidden="true"></div>
+        <div class="loading-cloud loading-cloud-right" aria-hidden="true"></div>
+        <div class="loading-content">
+          <div class="loading-island">✳</div>
+          <p>正在拨开云海，展开好奇心小岛…</p>
+          <span>世界动荡，我不摇晃 · STEADY IN A SHIFTING WORLD</span>
+        </div>
       </div>
       <header class="topbar">
         <button id="home" class="brand" aria-label="显示欢迎介绍">
           <img class="brand-wordmark" src="/assets/coanverse-logo.webp" alt="霄汉无垠 COANVERSE" width="1651" height="396" />
         </button>
         <div class="top-controls">
-          <div class="theme-picker" role="group" aria-label="小岛主题">
-            <button data-theme="forest" aria-pressed="true">
-              <span>♧</span> 森屿</button
-            ><button data-theme="desert" aria-pressed="false">
-              <span>☼</span> 沙洲</button
-            ><button data-theme="ocean" aria-pressed="false">
-              <span>≈</span> 浅海
+          <div class="theme-picker" role="group" aria-label="天色主题">
+            <button data-theme="dawn" aria-pressed="true">
+              <span>☀</span> 晨曦</button
+            ><button data-theme="dusk" aria-pressed="false">
+              <span>◐</span> 暮色</button
+            ><button data-theme="night" aria-pressed="false">
+              <span>✦</span> 星野
             </button>
           </div>
           <button id="music-toggle" class="round-button" aria-label="我的歌单" aria-haspopup="dialog" aria-expanded="false" aria-controls="music-dialog">
@@ -74,77 +81,62 @@
         <div class="welcome-instructions">
           <p>
             <span class="instruction-symbol">↔</span><b>拖动环顾</b
-            ><span>360° 看看这座小岛</span>
+            ><span>360° 俯瞰云海与浮岛</span>
           </p>
           <p>
             <span class="instruction-symbol">⌖</span><b>点击行走</b
-            ><span>跟着微光，发现沿途的故事</span>
+            ><span>沿山路登顶，点击工作台悬浮图标看作品</span>
           </p>
         </div>
-        <button id="explore" class="primary-button">
-          出发，探索小岛 <span>↗</span></button
-        ><button id="channel" class="channel-link">
-          先来认识我 <span>↗</span>
-        </button>
-        <p class="welcome-note">也可以使用 WASD / 方向键自由行走</p>
+        <div class="welcome-cta">
+          <button id="explore" class="primary-button">
+            出发，探索小岛 <span>↗</span></button
+          ><button id="channel" class="channel-link">
+            先来认识我 <span>↗</span>
+          </button>
+        </div>
+        <p class="welcome-note">也可以使用 WASD / 方向键自由行走 · 空格轻跳</p>
         <footer class="brand-footer">
-          <p class="brand-slogan">一方小世界，无限种可能。</p>
-          <p class="brand-slogan-english">A LITTLE WORLD, ENDLESS POSSIBILITIES.</p>
+          <p class="brand-slogan">世界动荡，我不摇晃。</p>
+          <p class="brand-slogan-english">STEADY IN A SHIFTING WORLD.</p>
           <p class="brand-signature">Created by Coan Chen</p>
         </footer>
       </section>
-      <div id="camp-labels" aria-label="岛上的营地"></div>
+      <div id="camp-labels" aria-label="岛上的地标"></div>
       <aside id="work" class="work-panel" aria-labelledby="work-title" hidden>
-        <button id="close-work" class="close-button" aria-label="关闭详情">
-          ×
-        </button>
-        <div class="panel-scene">
-          <span id="panel-number"></span
-          ><svg
+        <header class="panel-scene">
+          <img id="panel-banner" class="panel-banner" alt="" decoding="async" hidden />
+          <div class="panel-scene-scrim" aria-hidden="true"></div>
+          <div class="panel-scene-bar">
+            <div class="panel-scene-meta">
+              <span id="panel-number">01</span>
+              <p id="panel-english">EXPERIENCE</p>
+            </div>
+            <button id="close-work" class="close-button" aria-label="关闭详情">
+              ×
+            </button>
+          </div>
+          <svg
             id="panel-art"
             viewBox="0 0 240 120"
             fill="none"
             aria-hidden="true"
           >
-            <ellipse
-              cx="125"
-              cy="102"
-              rx="79"
-              ry="9"
-              fill="currentColor"
-              opacity=".08"
-            />
-            <path
-              d="M45 100 116 24l75 76H45Z"
-              stroke="currentColor"
-              stroke-width="1.4"
-            />
-            <path
-              d="m116 24-3 76m0-48-30 48m30-48 28 48M45 100l-15 8m161-8 15 8"
-              stroke="currentColor"
-              stroke-width="1.4"
-            />
-            <circle cx="189" cy="31" r="12" stroke="currentColor" />
-            <path
-              d="M201 31h9m-21-21V3m-20 28h-8m28 21v9"
-              stroke="currentColor"
-            />
-            <path
-              d="m39 63 4-6 4 6m-4-6v17m151 8 3-5 3 5m-3-5v12"
-              stroke="currentColor"
-            />
+            <path d="M18 96q36-18 72-4t72-8 60 12M48 92l58-56 54 56M106 36v56" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="182" cy="30" r="13" stroke="currentColor" stroke-width="1.5"/>
           </svg>
-          <p id="panel-english"></p>
-        </div>
-        <div class="panel-body">
-          <p class="eyebrow" id="panel-category"></p>
-          <h2 id="work-title" tabindex="-1"></h2>
-          <p id="work-intro" class="work-intro"></p>
-          <p id="work-description"></p>
-          <div id="work-sections"></div>
-          <button id="continue" class="continue-button">
-            再去别处看看 <span>→</span>
-          </button>
+        </header>
+        <div id="work-scroll" class="panel-scroll">
+          <div class="panel-body">
+            <p class="eyebrow" id="panel-category"></p>
+            <h2 id="work-title" tabindex="-1"></h2>
+            <p id="work-intro" class="work-intro"></p>
+            <p id="work-description"></p>
+            <div id="work-sections"></div>
+            <button id="continue" class="continue-button">
+              再去别处看看 <span>→</span>
+            </button>
+          </div>
         </div>
       </aside>
       <dialog id="evidence-dialog" aria-label="查看完整图片">
@@ -179,8 +171,13 @@
       </dialog>
       <aside class="island-tools">
         <div class="avatar-actions" role="group" aria-label="人物互动">
-          <button data-avatar-action="wave" aria-label="让小人挥手">挥手</button>
-          <button data-avatar-action="jump" aria-label="让小人轻跳">轻跳</button>
+          <button data-avatar-action="wave" aria-label="让小人敬礼打招呼">敬礼</button>
+          <button data-avatar-action="jump" aria-label="让小人跳跃">跳跃</button>
+          <button data-avatar-action="stretch" aria-label="让小人舒展热身">舒展</button>
+          <button data-avatar-action="hiphop" aria-label="让小人跳一段街舞">街舞</button>
+          <button data-avatar-action="sad" aria-label="让小人有点委屈">委屈</button>
+          <button data-avatar-action="sit" aria-label="走到岛边坐下看云海">坐岛边</button>
+          <button id="hat-toggle" aria-label="戴上或摘下牛仔帽" aria-pressed="false">牛仔帽</button>
         </div>
         <button id="overview" class="overview-button">
           <svg
@@ -196,10 +193,10 @@
           </svg>
           全岛视角 <span>↗</span>
         </button>
-        <div class="minimap" aria-label="全岛位置图">
-          <span class="map-north">N</span>
+        <div class="minimap" aria-label="全岛等高线位置图">
+          <span class="map-north" aria-hidden="true">N</span>
           <div class="map-island">
-            <span class="map-lake"></span>
+            <svg id="map-contour" class="map-contour" viewBox="-15 -15 30 30" aria-hidden="true"></svg>
             <div id="map-sites"></div>
             <span id="map-player" role="img" aria-label="你的位置"></span>
           </div>
@@ -211,27 +208,27 @@
       </aside>
       <footer class="bottom-bar">
         <div class="world-caption">
-          <span id="theme-english">FOREST ISLAND</span>
-          <p id="theme-caption">把好奇心，走成一座岛。</p>
+          <span id="theme-english">DAWN ABOVE CLOUDS</span>
+          <p id="theme-caption">云海微亮，从草原出发走向山顶。</p>
         </div>
         <nav
           id="category-nav"
           class="category-nav"
           aria-label="前往作品分类"
         ></nav>
-        <div class="discovery">
+        <div class="discovery" aria-label="足迹徽章进度">
           <span id="visited-count">00</span
-          ><span>/ <b id="camp-total">04</b><small>故事探索</small></span>
+          ><span>/ <b id="camp-total">04</b><small>足迹徽章</small><span id="badge-pips" class="badge-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
         </div>
       </footer>
       <div id="walk-status" class="walk-status" role="status">
-        跟着微光，发现沿途的故事
+        跟着微光，沿山路发现沿途的故事
       </div>
       <div class="touch-pad" aria-label="移动方向控制">
         <button data-dir="0,-1" aria-label="向前走">↑</button
         ><button data-dir="-1,0" aria-label="向左走">←</button><span>✦</span
-        ><button data-dir="1,0" aria-label="向右走">→</button
-        ><button data-dir="0,1" aria-label="向后走">↓</button>
+        ><button data-dir="1,0" aria-label="向右走">→</button>
+        <button data-dir="0,1" aria-label="向后走">↓</button>
       </div>
       <div id="toast" role="status" hidden></div>
       <dialog id="help-dialog">
@@ -240,40 +237,36 @@
         </button>
         <p class="eyebrow">A FIELD GUIDE</p>
         <h2>小岛漫游指南</h2>
-        <p class="scene-name">好奇心小岛 · The Curious Isle</p>
+        <p class="scene-name">好奇心小岛 · 霄汉之上</p>
         <p class="help-intro">
           没有固定路线，好奇心就是你的指南针。
         </p>
         <dl>
           <div>
-            <dt>环顾小岛</dt>
-            <dd>鼠标按住拖动 / 单指拖动，360° 旋转；视角俯仰有边界。</dd>
+            <dt>环顾浮岛</dt>
+            <dd>鼠标按住拖动 / 单指拖动，360° 旋转俯瞰云海与山峰。</dd>
           </div>
           <div>
-            <dt>靠近风景</dt>
-            <dd>滚轮 / 双指捏合缩放，始终停留在舒适的观看范围。</dd>
+            <dt>自由行走与爬山</dt>
+            <dd>点击草地或山路行走，也可使用 WASD / 方向键；沿盘山小路可以一直爬到东猴顶山顶。</dd>
           </div>
           <div>
-            <dt>自由行走</dt>
-            <dd>点击地面，或使用 WASD / 方向键。手机可按住左下方向按钮。</dd>
-          </div>
-          <div>
-            <dt>打个招呼</dt>
-            <dd>点击人物或「挥手」按钮打招呼。「轻跳」按钮也能互动；在岛屿画面中按空格即可轻跳。</dd>
+            <dt>互动彩蛋</dt>
+            <dd>点击工作台周围悬浮的作品图标可直接打开对应作品；点击人物敬礼、按空格跳跃，还可以让人物「舒展」「街舞」「委屈」「坐岛边」看云海或点击「牛仔帽」切换造型；集齐全部 4 枚足迹徽章解锁山顶日出与庆祝街舞。</dd>
           </div>
           <div>
             <dt>发现故事</dt>
             <dd>
-              点击底部分类会立即打开故事，人物同时走向营地。点击岛上的营地或地图标记，则在到达后打开；自由走近微光，也能发现故事。
+              点击底部分类会立即打开故事并平滑移动镜头；点击岛上地标或等高线小地图标记，会在到达后打开。
             </dd>
           </div>
           <div>
-            <dt>切换世界</dt>
-            <dd>森屿、沙洲、浅海拥有不同风景，营地故事和你的位置保持不变。</dd>
+            <dt>切换天色</dt>
+            <dd>晨曦、暮色、星野对应不同光影，星野里人物会自动亮起头灯，营地故事和你的位置保持不变。</dd>
           </div>
         </dl>
         <p class="help-foot">
-          放心探索，小岛会为你守住边界。<br />按 Esc 可关闭详情或指南。
+          放心探索，浮岛会为你守住边界。<br />按 Esc 可关闭详情或指南。
         </p>
         <button id="help-done" class="primary-button">知道了，出发 ↗</button>
       </dialog>

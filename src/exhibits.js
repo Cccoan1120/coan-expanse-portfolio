@@ -93,7 +93,7 @@ export function mountExhibit(host, id, slug, { entering = false } = {}) {
     if (item.image && !item.logo) view += picture(item, 'award-photo');
     view += `<div class="paper-links">${itemLinks(item)}</div>`;
   }
-  host.innerHTML = intro + view + fold('打开复盘笔记', item.reflection) + (item.sourceNote ? `<p class="source-note">${h(item.sourceNote)}</p>` : '') + `<div class="conversation-card"><b>继续认识${h(profile.name)}</b><div class="project-contact-links">${links(profile.links)}</div></div>`;
+  host.innerHTML = intro + view + fold('打开复盘笔记', item.reflection) + (item.sourceNote ? `<p class="source-note">${h(item.sourceNote)}</p>` : '');
 }
 
 document.addEventListener('click', event => {
@@ -107,10 +107,11 @@ document.addEventListener('click', event => {
     if (scope === 'interest') { state.item = -1; state.chapter = 0; state.photo = 0; state.tripOpen = false; state.post = -1; state.region = undefined; }
     if (scope === 'item') { state.chapter = 0; state.photo = 0; state.tripOpen = true; }
     if (scope === 'atlas') state.tripOpen = false;
-    const scroll = document.getElementById('work').scrollTop;
+    const scroller = document.getElementById('work-scroll') || document.getElementById('work');
+    const scroll = scroller.scrollTop;
     mountExhibit(current.host, current.id);
     current.host.querySelector(`${scope === 'region' ? 'a' : 'button'}[data-pick="${scope}"][data-index="${state[scope]}"]`)?.focus({ preventScroll: true });
-    document.getElementById('work').scrollTop = scroll;
+    scroller.scrollTop = scroll;
     if (scope === 'region') current.host.querySelector('.map-selection')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     if (['item', 'post', 'atlas'].includes(scope) && current.id === 'life') {
       const target = current.host.querySelector(scope === 'post' ? state.post >= 0 ? '#blog-title' : '.blog-index button' : scope === 'atlas' ? '#atlas-title' : state.item < 0 ? `.hike-stop[data-index="${previousItem}"]` : '#life-record-title');

@@ -28,7 +28,7 @@ export function travelAtlas(records, selectedCode) {
 export function hikeTrail(records, state, story) {
   return `<ol class="hike-trail">${records.map(record => `<li class="hike-entry ${record.index === state.item ? 'is-current' : ''}">${record.index === state.item
     ? `<article class="screening life-story"><header class="hike-heading"><time datetime="${h(record.date)}">${date(record.date)}</time><h3 id="life-record-title" tabindex="-1">${h(record.title)}</h3><button class="text-back" data-pick="item" data-index="-1" aria-label="收起${h(record.title)}相册">收起相册 ↑</button></header>${story(record)}</article>`
-    : `<button class="hike-stop" data-pick="item" data-index="${record.index}" aria-expanded="false" aria-label="${date(record.date)}，${h(record.title)}，展开记录"><img src="${h(record.photos[0].image)}" alt="" loading="lazy"/><span><time datetime="${h(record.date)}">${date(record.date)}</time><strong>${h(record.title)}</strong></span><span aria-hidden="true">↗</span></button>`}</li>`).join('')}</ol>`;
+    : `<button class="hike-stop" data-pick="item" data-index="${record.index}" aria-expanded="false" aria-label="${date(record.date)}，${h(record.title)}，展开记录"><img src="${h(record.photos[0].image)}" alt="" loading="eager" decoding="async"/><span><time datetime="${h(record.date)}">${date(record.date)}</time><strong>${h(record.title)}</strong></span><span aria-hidden="true">↗</span></button>`}</li>`).join('')}</ol>`;
 }
 
 export function blogView(postIndex) {

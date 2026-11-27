@@ -25,7 +25,7 @@ const moduleIndex = id => data.modules.findIndex(module => module.id === id);
 test('Personal welcome, four scene entries, local resources and silent start', async ({ page }) => {
   const errors = [], foreign = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4319') && !request.url().startsWith('data:')) foreign.push(request.url()); });
+  page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4319') && !request.url().startsWith('blob:http://127.0.0.1:4319') && !request.url().startsWith('data:')) foreign.push(request.url()); });
   await ready(page);
   await expect(page).toHaveTitle('霄汉无垠 · COANVERSE | Coan Chen');
   await expect(page.locator('#welcome h1')).toContainText('霄汉无垠');
@@ -334,7 +334,7 @@ test('Photo zoom, video manual playback, themes and reading state', async ({ pag
   expect(await video.evaluate(element => element.paused && !element.autoplay)).toBe(true);
   await video.evaluate(element => element.play());
   await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
-  for (const theme of ['desert', 'ocean', 'forest']) {
+  for (const theme of ['dusk', 'night', 'dawn']) {
     await page.locator(`.theme-picker [data-theme="${theme}"]`).click();
     await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('#world')).toHaveAttribute('data-theme', theme);
@@ -380,7 +380,7 @@ test('Movement, boundary, overview and help release movement keys', async ({ pag
   await page.waitForTimeout(2500);
   await page.keyboard.up('ArrowDown');
   const radius = await page.locator('#world').evaluate(world => Math.hypot(Number(world.dataset.playerX), Number(world.dataset.playerZ)));
-  expect(radius).toBeLessThanOrEqual(11.71);
+  expect(radius).toBeLessThanOrEqual(13.3);
   await page.locator('#overview').click();
   await expect(page.locator('#walk-status')).toContainText('全岛视角');
 });
@@ -526,7 +526,7 @@ test('Responsive content and serious accessibility checks in every theme', async
     }
   }
   await page.setViewportSize(originalViewport);
-  for (const theme of ['forest', 'desert', 'ocean']) {
+  for (const theme of ['dawn', 'dusk', 'night']) {
     await page.locator(`.theme-picker [data-theme="${theme}"]`).click();
     await readModule(page, moduleIndex('life'));
     for (const interest of [0, 1, 2, 3]) {

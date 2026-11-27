@@ -5,9 +5,9 @@
     "englishName": "Coan Chen",
     "title": "霄汉无垠",
     "subtitle": "COANVERSE",
-    "slogan": "一方小世界，无限种可能。",
-    "sloganEnglish": "A LITTLE WORLD, ENDLESS POSSIBILITIES.",
-    "sceneName": "好奇心小岛 · The Curious Isle",
+    "slogan": "世界动荡，我不摇晃。",
+    "sloganEnglish": "STEADY IN A SHIFTING WORLD.",
+    "sceneName": "好奇心小岛 · 霄汉之上",
     "signature": "Created by Coan Chen",
     "identity": "会计硕士 / AI 探索者 / Vibe Coding 爱好者",
     "identityNote": "喜欢在商业、技术与生活之间，发现新的可能。",
@@ -159,6 +159,15 @@
             "参与银行流水、开户行及账户信息检查，协助开展资产盘点、账实差异核对和后续事项跟进，整理监盘记录与核对依据，提高审计资料的完整性和可追溯性。"
           ]
         }
+      ],
+      "landmark": "suv-camp",
+      "position": [
+        -6.4,
+        3.6
+      ],
+      "arrival": [
+        -4.7,
+        4.9
       ]
     },
     {
@@ -558,6 +567,15 @@
             }
           ]
         }
+      ],
+      "landmark": "coding-desk",
+      "position": [
+        -0.6,
+        -0.5
+      ],
+      "arrival": [
+        -0.6,
+        1.8
       ]
     },
     {
@@ -811,6 +829,15 @@
             }
           ]
         }
+      ],
+      "landmark": "summit-observatory",
+      "position": [
+        0.4,
+        -7.8
+      ],
+      "arrival": [
+        2.2,
+        -6.7
       ]
     },
     {
@@ -1371,6 +1398,15 @@
         "喜剧",
         "脱口秀",
         "电影"
+      ],
+      "landmark": "radio-cabin",
+      "position": [
+        6.2,
+        3.2
+      ],
+      "arrival": [
+        4.6,
+        4.5
       ]
     }
   ]
