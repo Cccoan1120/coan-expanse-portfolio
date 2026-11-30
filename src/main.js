@@ -260,7 +260,6 @@ updateBadges();
 
 function begin() {
   started = true;
-  island?.loadPlayerModel();
   document.body.classList.add("exploring");
   $("welcome").setAttribute("inert", "");
   $("walk-status").textContent =

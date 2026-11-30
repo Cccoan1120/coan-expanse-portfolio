@@ -399,6 +399,10 @@ export function createIsland(
   );
   renderer.domElement.tabIndex = 0;
 
+  const player = makeHiker();
+  player.visible = false;
+  container.dataset.avatarReady = "false";
+
   const scene = new T.Scene();
   scene.background = new T.Color(themes.dawn.fogColor);
   scene.fog = new T.Fog(themes.dawn.fogColor, 62, 148);
@@ -1270,7 +1274,6 @@ export function createIsland(
   const secondaryLabels = [...document.querySelectorAll(".landmark-label")];
 
   // Player avatar + night headlamp SpotLight, soft PointLight & soft-edge Fresnel volumetric shader beam.
-  const player = makeHiker({ deferModel: true });
   scene.add(player);
   const headlamp = new T.SpotLight("#ffe8b0", 0, 14, Math.PI * 0.24, 0.65, 1.35);
   headlamp.position.set(0, 2.12, 0.44);
@@ -1340,6 +1343,12 @@ export function createIsland(
     [SPAWN[0], groundHeight(...SPAWN) + 0.025, SPAWN[1]],
   );
   shadow.castShadow = false;
+  shadow.visible = false;
+  player.userData.ready.then((ready) => {
+    player.visible = ready;
+    shadow.visible = ready;
+    container.dataset.avatarReady = String(ready);
+  });
 
   const targetMarker = torus(
     scene,
@@ -1653,7 +1662,7 @@ export function createIsland(
     const hoverSpark = Boolean(hit?.object.userData.sparkId);
     const hoverPostbox = hit?.object.userData.interactId === "postbox";
     codingDeskCtrl?.setHoveredSlug?.(hoverProjectSlug);
-    const avatarHover = raycaster.intersectObject(player, true).length > 0;
+    const avatarHover = player.visible && raycaster.intersectObject(player, true).length > 0;
     canvas.style.cursor =
       hoverProjectSlug || hoverCategory >= 0 || hoverSecondary >= 0 || hoverEdgeSeat || hoverSpark || hoverPostbox || avatarHover
         ? "pointer"
@@ -1680,7 +1689,7 @@ export function createIsland(
     if (moved || e.button === 2) return;
     cast(e);
     const prop = raycaster.intersectObjects(propRoot.children, true)[0];
-    const avatarHit = raycaster.intersectObject(player, true)[0];
+    const avatarHit = player.visible && raycaster.intersectObject(player, true)[0];
     if (avatarHit && (!prop || avatarHit.distance < prop.distance)) {
       performAction("wave");
       return;
@@ -1932,7 +1941,6 @@ export function createIsland(
   }
 
   const api = {
-    loadPlayerModel: player.userData.loadModel,
     travelTo,
     travelToSecondary,
     focusLandmark: (index) => {

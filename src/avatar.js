@@ -15,7 +15,7 @@ function loadCoanGlbAsset() {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     modelAssets.set(url, loader.loadAsync(url).catch((err) => {
-      console.warn(`Could not load ${url}, keeping procedural fallback:`, err);
+      console.warn(`Could not load avatar model ${url}:`, err);
       return null;
     }));
   }
@@ -643,9 +643,10 @@ function makeSneaker(leg) {
   rounded(leg, palette.sneakerSole, [0, -1.06, 0.068], [0.295, 0.082, 0.468], 0.03);
 }
 
-export function makeHiker({ deferModel = false } = {}) {
+export function makeHiker() {
+  const asset = typeof window === "undefined" ? null : loadCoanGlbAsset();
   const root = new T.Group(),
-    fallback = group(root, [0, 0, 0]),
+    fallback = group(asset ? null : root),
     body = group(fallback, [0, 1.23, 0]);
   root.name = "Coan Chen — 3D Character";
   const legs = [],
@@ -867,16 +868,12 @@ export function makeHiker({ deferModel = false } = {}) {
     hat,
     headphones,
     headlamp,
-    fallback,
     glb: null,
     ready: Promise.resolve(false),
   };
 
-  let modelRequested = false;
-  root.userData.loadModel = () => {
-    if (modelRequested || typeof window === "undefined") return root.userData.ready;
-    modelRequested = true;
-    root.userData.ready = loadCoanGlbAsset().then((gltf) => {
+  if (asset) {
+    root.userData.ready = asset.then((gltf) => {
       if (!gltf) return false;
       const model = SkeletonUtils.clone(gltf.scene);
       model.updateMatrixWorld(true);
@@ -965,7 +962,6 @@ export function makeHiker({ deferModel = false } = {}) {
       }));
 
       root.add(modelWrap);
-      fallback.visible = false;
       root.userData.glb = {
         modelWrap,
         model,
@@ -981,9 +977,7 @@ export function makeHiker({ deferModel = false } = {}) {
       };
       return true;
     });
-    return root.userData.ready;
-  };
-  if (!deferModel) root.userData.loadModel();
+  }
 
   return root;
 }
