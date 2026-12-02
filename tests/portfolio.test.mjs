@@ -7,7 +7,7 @@ import data from '../src/portfolio.json' with { type: 'json' };
 test('Confirmed content keeps the four modules, visible works and local media', () => {
   assert.equal(data.profile.name, '陈宵瀚');
   assert.equal(data.profile.title, '宵瀚浮屿');
-  assert.deepEqual(data.modules.map(module => [module.id, module.items.length]), [['experience', 3], ['creations', 8], ['research', 5], ['life', 13]]);
+  assert.deepEqual(data.modules.map(module => [module.id, module.items.length]), [['experience', 3], ['creations', 8], ['research', 5], ['life', 15]]);
   const hidden = new Set(['tenni-signal', 'spider-frame', 'multi-rag-service', 'retention-scoring', 'wsrec-strategy']);
   const slugs = new Set();
   for (const item of data.modules.flatMap(module => module.items)) {
@@ -56,7 +56,7 @@ test('Trip albums preserve the supplied dates, local images and latest listening
   const trips = life.items.filter(item => item.photos?.length);
   assert.deepEqual(trips.map(item => [item.title, item.date]), [
     ['金海湖', '2026-04'], ['饮牛渠', '2026-06'], ['老龙窝', '2026-08'], ['夜爬东猴顶', '2026-08'],
-    ['山西', '2025-08'], ['杭州', '2025-09'], ['天津', '2025-10'], ['郑州', '2026-05'], ['内蒙古', '2026-07']
+    ['山西', '2025-08'], ['杭州', '2025-09'], ['天津', '2025-10'], ['郑州', '2026-05'], ['内蒙古', '2026-07'], ['杭州 · 第二次', '2026-11'], ['海南', '2026-11']
   ]);
   for (const item of trips) {
     assert.equal(item.image, item.photos[0].image);

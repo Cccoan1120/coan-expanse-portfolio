@@ -12,14 +12,14 @@ test('Local map keeps all province-level features, sea boundaries and only confi
   for (const name of ['台湾省', '香港特别行政区', '澳门特别行政区', '海南省']) assert.ok(map.regions.some(region => region.name === name && region.path && region.inset));
   assert.ok(map.regions.some(region => region.code === '100000_JD' && region.path && region.inset));
   assert.deepEqual(map.places.map(place => [place.slug, place.code]), [
-    ['shanxi-trip', '140000'], ['hangzhou-trip', '330000'], ['tianjin-trip', '120000'], ['zhengzhou-trip', '410000'], ['grassland-horseback', '150000']
+    ['shanxi-trip', '140000'], ['hangzhou-trip', '330000'], ['tianjin-trip', '120000'], ['zhengzhou-trip', '410000'], ['grassland-horseback', '150000'], ['hangzhou-return-trip', '330000'], ['hainan-trip', '460000']
   ]);
-  assert.deepEqual(new Set(map.visitedCodes), new Set(['140000', '330000', '120000', '410000', '150000', '110000', '130000']));
+  assert.deepEqual(new Set(map.visitedCodes), new Set(['140000', '330000', '120000', '410000', '150000', '460000', '110000', '130000']));
   const records = data.modules.find(module => module.id === 'life').items.map((record, index) => ({ ...record, index })).filter(record => record.interest === 'travel');
   assert.equal(records.length, map.places.length);
   assert.ok(map.places.every(place => records.some(record => record.slug === place.slug)));
   assert.ok(!map.regions.some(region => /NaN|Infinity/.test(region.path + region.inset)));
-  assert.equal((travelAtlas(records).match(/<button /g) || []).length, 5);
+  assert.equal((travelAtlas(records).match(/<button /g) || []).length, 7);
   assert.ok(!travelAtlas(records).includes('map-places'));
   assert.ok(travelAtlas(records, '110000').includes('<output id="map-selected-name">北京市</output>'));
   assert.ok(travelAtlas(records, '130000').includes('<output id="map-selected-name">河北省</output>'));
@@ -51,14 +51,18 @@ test('Scenery albums use the four supplied covers and omit the rejected Jinhaihu
   assert.ok(!JSON.stringify(data).includes('/assets/life-jinhaihu-01.webp'));
 });
 
-test('Five transcribed blogs retain complete local originals, chronological dates and escaped text', () => {
-  assert.equal(posts.length, 5);
-  assert.equal(new Set(posts.map(post => post.slug)).size, 5);
-  assert.deepEqual(posts.map(post => post.date), ['2026-10-14', '2026-09-22', '2026-09-12', '2026-05-18', '2026-04-10']);
+test('Blogs retain supplied originals, chronological dates and escaped text', () => {
+  assert.equal(posts.length, 6);
+  assert.equal(new Set(posts.map(post => post.slug)).size, posts.length);
+  assert.deepEqual(posts.map(post => post.date), ['2026-11-20', '2026-10-14', '2026-09-22', '2026-09-12', '2026-05-18', '2026-04-10']);
   for (const post of posts) {
     assert.ok(post.title && post.excerpt && post.paragraphs.length);
-    assert.match(post.image, /^\/assets\/blog-[a-z0-9-]+\.(jpg|webp)$/);
-    assert.ok(fs.existsSync(path.resolve('public', post.image.slice(1))));
+    if (post.slug === 'becoming-myself-at-24') {
+      assert.ok(!blogView(posts.indexOf(post)).includes('查看手记原图'));
+    } else {
+      assert.match(post.image, /^\/assets\/blog-[a-z0-9-]+\.(jpg|webp)$/);
+      assert.ok(fs.existsSync(path.resolve('public', post.image.slice(1))));
+    }
     assert.ok(!post.paragraphs.join('').includes('flomo · 陈宵瀚'));
   }
   const paragraph = posts[0].paragraphs[0];

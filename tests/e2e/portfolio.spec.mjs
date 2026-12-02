@@ -115,18 +115,18 @@ test('Four primary interests, simple hobby labels and legacy life records remain
   await expect(page.locator('.other-interests button')).toHaveCount(0);
   await page.locator('[data-pick="interest"]').nth(1).click();
   await expect(page.locator('.china-map')).toBeVisible();
-  await expect(page.locator('.travel-destinations button')).toHaveCount(5);
+  await expect(page.locator('.travel-destinations button')).toHaveCount(7);
   await page.locator('[data-pick="interest"]').nth(2).click();
   await expect(page.locator('.screening h3')).toHaveText('听别人聊聊世界');
   await page.locator('[data-pick="interest"]').first().click();
   await expect(page.locator('.hike-stop')).toHaveCount(4);
   await expect(page.locator('.life-album')).toHaveCount(0);
   await page.locator('[data-pick="interest"]').nth(3).click();
-  await expect(page.locator('.blog-index li')).toHaveCount(5);
+  await expect(page.locator('.blog-index li')).toHaveCount(posts.length);
   await expect(page.locator('.screening')).toHaveCount(0);
   await expect(page).toHaveURL(/#interest-journal$/);
   await page.reload();
-  await expect(page.locator('.blog-index li')).toHaveCount(5);
+  await expect(page.locator('.blog-index li')).toHaveCount(posts.length);
   await ready(page, '/life#climbing');
   await expect(page.locator('.screening h3')).toHaveText('在岩壁上寻找下一步');
   await page.locator('#close-work').click();
@@ -204,7 +204,7 @@ test('Dated trip albums switch photos by keyboard, reset per trip and keep full-
   await expect(page.locator('.screening h3')).toHaveText('老龙窝');
   await expect(page.locator('.album-thumbnail')).toHaveCount(trips.find(item => item.slug === 'laolongwo-hike').photos.length);
   await page.locator('[data-pick="interest"]').nth(1).click();
-  await expect(page.locator('.travel-destinations time')).toHaveText(['2025.08', '2025.09', '2025.10', '2026.05', '2026.07']);
+  await expect(page.locator('.travel-destinations time')).toHaveText(['2025.08', '2025.09', '2025.10', '2026.05', '2026.07', '2026.11', '2026.11']);
   await page.locator('.travel-destinations button').first().click();
   await expect(page.locator('.screening h3')).toHaveText('山西');
 });
@@ -226,13 +226,13 @@ test('Latest listening record and nine podcast covers link to their verified sho
   await expect(page.locator('#evidence-dialog')).toBeHidden();
   await ready(page, '/#blog');
   await expect(page.locator('[data-pick="interest"]').last()).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.blog-index li')).toHaveCount(5);
+  await expect(page.locator('.blog-index li')).toHaveCount(posts.length);
   await expect(page.locator('.screening')).toHaveCount(0);
 });
 
-test('Travel map lights seven provinces, reveals names on selection and keeps album access', async ({ page }) => {
+test('Travel map lights eight provinces, reveals names on selection and keeps album access', async ({ page }) => {
   await ready(page, '/#interest-travel');
-  await expect(page.locator('.china-map > g[clip-path="url(#china-main)"] .is-visited')).toHaveCount(7);
+  await expect(page.locator('.china-map > g[clip-path="url(#china-main)"] .is-visited')).toHaveCount(8);
   await expect(page.locator('#map-selected-name')).toHaveText('');
   await expect(page.locator('.china-map text')).toHaveText(['南海诸岛']);
   for (const [code, name] of [['110000', '北京市'], ['130000', '河北省']]) {
@@ -259,12 +259,22 @@ test('Travel map lights seven provinces, reveals names on selection and keeps al
   await expect(page).toHaveURL(/#interest-travel$/);
   await page.locator('.map-province[data-index="330000"] path').click();
   await expect(page.locator('#map-selected-name')).toHaveText('浙江省');
-  await page.locator('.map-selection button').click();
+  await expect(page.locator('.map-selection button')).toHaveCount(2);
+  await page.getByRole('button', { name: '查看杭州 · 第二次相册' }).click();
+  await expect(page.locator('.album-thumbnail')).toHaveCount(17);
+  await page.locator('[data-pick="atlas"]').click();
+  await page.locator('.map-province[data-index="460000"]').press('Enter');
+  await page.getByRole('button', { name: '查看海南相册' }).click();
+  await expect(page.locator('.album-thumbnail')).toHaveCount(4);
+  await expect(page.locator('video.life-video')).toHaveAttribute('src', '/assets/life-hainan-birthday.mp4');
+  await page.locator('[data-pick="atlas"]').click();
+  await page.locator('.map-province[data-index="330000"]').press('Enter');
+  await page.getByRole('button', { name: '查看杭州相册' }).click();
   await expect(page.locator('.screening h3')).toHaveText('杭州');
   await expect(page.locator('.album-thumbnail')).toHaveCount(3);
 });
 
-test('Five blog originals read as complete text and article deep links survive refresh', async ({ page }) => {
+test('Blog posts read as complete text and article deep links survive refresh', async ({ page }) => {
   await ready(page, '/#blog');
   await expect(page.locator('.blog-list-title')).toHaveText(posts.map(post => post.title));
   for (const [index, post] of posts.entries()) {
@@ -274,14 +284,18 @@ test('Five blog originals read as complete text and article deep links survive r
     await expect(page.locator('#blog-title')).toHaveText(post.title);
     await expect(page.locator('#blog-title')).toBeFocused();
     await expect(page.locator('.blog-prose p')).toHaveText(post.paragraphs);
-    await expect(page.locator('.blog-article footer a')).toHaveAttribute('href', post.image);
-    expect((await page.request.get(post.image)).status()).toBe(200);
+    if (post.image) {
+      await expect(page.locator('.blog-article footer a')).toHaveAttribute('href', post.image);
+      expect((await page.request.get(post.image)).status()).toBe(200);
+    } else {
+      await expect(page.locator('.blog-article footer a')).toHaveCount(0);
+    }
     await expect(page).toHaveURL(new RegExp(`#blog-${post.slug}$`));
     await page.reload();
     await expect(page.locator('#blog-title')).toHaveText(post.title);
     await expect(page.locator('.blog-prose p')).toHaveCount(post.paragraphs.length);
     await page.locator('.blog-article > .text-back').click();
-    await expect(page.locator('.blog-index li')).toHaveCount(5);
+    await expect(page.locator('.blog-index li')).toHaveCount(posts.length);
     await expect(page).toHaveURL(/#interest-journal$/);
   }
 });

@@ -1248,6 +1248,160 @@
           }
         },
         {
+          "slug": "hangzhou-return-trip",
+          "title": "杭州 · 第二次",
+          "date": "2026-11",
+          "interest": "travel",
+          "kicker": "2026.11 · 旅行",
+          "summary": "第二次来杭州。从北京出发，在杭州看了湖边的秋色，下一站是海南。",
+          "image": "/assets/life-hangzhou-return-01.webp",
+          "alt": "从秋树间望见对岸的草地",
+          "photos": [
+            {
+              "image": "/assets/life-hangzhou-return-01.webp",
+              "alt": "从秋树间望见对岸的草地",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-02.webp",
+              "alt": "透过石栏望向湖边垂柳",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-03.webp",
+              "alt": "池塘对岸的草坪和游人",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-04.webp",
+              "alt": "树影下的草地与白墙",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-05.webp",
+              "alt": "枝叶间露出的白墙屋檐",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-06.webp",
+              "alt": "山脚下草地上的白色风车",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-07.webp",
+              "alt": "林间池塘旁的绿草地",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-08.webp",
+              "alt": "游人走过树荫下的小桥",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-09.webp",
+              "alt": "树影倒映的池水里游过几尾锦鲤",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-10.webp",
+              "alt": "秋叶与草地映在池塘里",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-11.webp",
+              "alt": "近处树叶间的一片湖光",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-12.webp",
+              "alt": "仰望交错的树枝与绿叶",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-13.webp",
+              "alt": "秋树下的水面与对岸草地",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-14.webp",
+              "alt": "两旁长满树木的杭州街道",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-15.webp",
+              "alt": "湖面上的游船与远处山塔",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-16.webp",
+              "alt": "傍晚湖面上的小船与远山",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hangzhou-return-17.webp",
+              "alt": "树梢间露出的塔身",
+              "width": 1600,
+              "height": 900
+            }
+          ]
+        },
+        {
+          "slug": "hainan-trip",
+          "title": "海南",
+          "date": "2026-11",
+          "interest": "travel",
+          "kicker": "2026.11 · 旅行",
+          "summary": "一个人来到万宁，第一次学冲浪、玩浮潜。下面这段视频，是我在海南过 24 岁生日当天剪的。",
+          "image": "/assets/life-hainan-04.webp",
+          "alt": "夕阳下的海浪与礁石海岸",
+          "photos": [
+            {
+              "image": "/assets/life-hainan-04.webp",
+              "alt": "夕阳下的海浪与礁石海岸",
+              "width": 1600,
+              "height": 900
+            },
+            {
+              "image": "/assets/life-hainan-01.webp",
+              "alt": "在摆满酒瓶的吧台前举杯",
+              "width": 1200,
+              "height": 1600
+            },
+            {
+              "image": "/assets/life-hainan-02.webp",
+              "alt": "在吧台前举着杯子的留影",
+              "width": 1200,
+              "height": 1600
+            },
+            {
+              "image": "/assets/life-hainan-03.webp",
+              "alt": "落日下与冲浪板的海边合影",
+              "width": 1078,
+              "height": 1600
+            }
+          ],
+          "video": {
+            "src": "/assets/life-hainan-birthday.mp4",
+            "poster": "/assets/life-hainan-birthday-poster.webp"
+          }
+        },
+        {
           "slug": "podcast-listening",
           "title": "听别人聊聊世界",
           "summary": "走路、通勤和训练的零碎时间，常有各种声音陪着。累计收听 251 小时 13 分钟——下面整理了常听也想分享给你的节目单，聊商业规律、聊真实生活，也有松弛有趣的闲谈。",

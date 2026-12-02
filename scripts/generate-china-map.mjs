@@ -37,7 +37,9 @@ const places = [
   { slug: 'tianjin-trip', code: '120000' },
   { slug: 'zhengzhou-trip', code: '410000' },
   { slug: 'grassland-horseback', code: '150000' },
+  { slug: 'hangzhou-return-trip', code: '330000' },
+  { slug: 'hainan-trip', code: '460000' },
 ];
-const visitedCodes = [...places.map(place => place.code), '110000', '130000'];
+const visitedCodes = [...new Set([...places.map(place => place.code), '110000', '130000'])];
 fs.writeFileSync('src/china-map.json', JSON.stringify({ source: 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json', viewBox: '0 0 600 450', regions, places, visitedCodes }));
 console.log(`Saved ${regions.length} geographic features, ${places.length} destinations.`);
