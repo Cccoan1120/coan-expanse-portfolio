@@ -33,25 +33,382 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
 .map-north { color: var(--soft); }
 .discovery { color: var(--ink); }
 
-/* Cloud-parting loading transition */
+/* Bespoke opening cover & cloud-parting reveal */
 #loading {
-  background: linear-gradient(180deg, #b8d6ec 0%, #e7eff6 55%, #f8e5d0 100%);
+  position: absolute;
+  inset: 0;
+  z-index: 30;
   overflow: hidden;
-  transition: opacity 0.75s ease;
+  pointer-events: none;
+  background: linear-gradient(176deg, #74a9d8 0%, #b4d5ec 34%, #e2edf3 64%, #f8e5cc 100%);
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+.loading-backdrop-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.loading-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 64% 48%;
+  transform: scale(1.03);
+  animation: coverSettle 14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.loading-sun {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 76% 18%,
+    rgba(255, 246, 218, 0.54) 0%,
+    rgba(255, 238, 198, 0.2) 24%,
+    transparent 56%
+  );
+}
+.loading-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      102deg,
+      rgba(249, 251, 250, 0.9) 0%,
+      rgba(251, 249, 244, 0.78) 34%,
+      rgba(251, 248, 242, 0.32) 54%,
+      rgba(251, 247, 239, 0.06) 76%,
+      rgba(251, 247, 239, 0.02) 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(248, 239, 227, 0.48) 0%,
+      transparent 28%,
+      transparent 82%,
+      rgba(222, 238, 249, 0.28) 100%
+    );
+}
+.loading-atlas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
 }
 .loading-cloud {
   position: absolute;
+  bottom: -2%;
+  z-index: 2;
+  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.78s ease;
+  will-change: transform, opacity;
+}
+.loading-cloud svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loading-cloud-left {
+  left: -4%;
+  width: min(68vw, 940px);
+  height: min(48svh, 440px);
+  animation: cloudDriftLeft 9s ease-in-out infinite alternate;
+}
+.loading-cloud-right {
+  right: -4%;
+  width: min(66vw, 920px);
+  height: min(46svh, 420px);
+  animation: cloudDriftRight 9.5s ease-in-out infinite alternate;
+}
+.loading-stage {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(40px, 7vh, 72px) clamp(40px, 9.2vw, 176px);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+}
+.loading-content {
+  max-width: 460px;
+  text-align: left;
+  animation: coverReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.loading-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.loading-emblem {
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin-left: -6px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 22px rgba(26, 56, 49, 0.18));
+}
+.loading-brand-name {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #2c564c;
+}
+.loading-title {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+  font-size: clamp(3rem, 5.4vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.06em;
+  color: #193238;
+}
+.loading-title-dot {
+  color: #b68a46;
+}
+.loading-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 20px;
+}
+.loading-rule-star {
+  font-size: 14px;
+  line-height: 1;
+  color: #b68a46;
+}
+.loading-rule-line {
+  width: 104px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(182, 138, 70, 0.72) 0%, rgba(47, 96, 84, 0.22) 100%);
+}
+.loading-motto {
+  margin: 0 0 30px;
+}
+.loading-motto-zh {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  font-size: clamp(1.125rem, 1.55vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  color: #223d44;
+}
+.loading-motto-en {
+  margin: 6px 0 0;
+  font-family: Georgia, "Songti SC", serif;
+  font-style: italic;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: #3f5c63;
+}
+.loading-progress {
+  width: min(290px, 100%);
+}
+.loading-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(34, 61, 68, 0.14);
+}
+.loading-beam {
+  position: absolute;
   top: 0;
   bottom: 0;
-  width: 65%;
-  background: radial-gradient(ellipse at center, #fffdf8 0%, #f1f4f8e0 55%, transparent 78%);
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease;
+  left: 0;
+  width: 44%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%, #2f6054 45%, #c5984e 88%, #f8e5cc 100%);
+  animation: coverBeam 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-.loading-cloud-left { left: -12%; }
-.loading-cloud-right { right: -12%; }
-#loading.loaded .loading-cloud-left { transform: translateX(-32%); opacity: 0; }
-#loading.loaded .loading-cloud-right { transform: translateX(32%); opacity: 0; }
-.loading-content { position: relative; z-index: 1; text-align: center; }
+.loading-status {
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+  color: #335158;
+}
+.loading-foot {
+  position: absolute;
+  left: clamp(40px, 9.2vw, 176px);
+  bottom: clamp(24px, 4.2vh, 42px);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: #3b585f;
+}
+#loading.loaded .loading-backdrop-wrap {
+  transform: scale(1.06);
+  opacity: 0;
+}
+#loading.loaded .loading-atlas {
+  transform: scale(1.04);
+  opacity: 0;
+}
+#loading.loaded .loading-cloud-left {
+  animation: none;
+  transform: translate3d(-38%, 5%, 0);
+  opacity: 0;
+}
+#loading.loaded .loading-cloud-right {
+  animation: none;
+  transform: translate3d(38%, 5%, 0);
+  opacity: 0;
+}
+#loading.loaded .loading-stage {
+  transform: translate3d(0, -14px, 0);
+  opacity: 0;
+}
+@keyframes coverSettle {
+  from { transform: scale(1.04); }
+  to { transform: scale(1); }
+}
+@keyframes coverReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes coverBeam {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(250%); }
+}
+@keyframes cloudDriftLeft {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-14px, 4px, 0); }
+}
+@keyframes cloudDriftRight {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(14px, 4px, 0); }
+}
+@media (max-width: 860px) {
+  .loading-backdrop {
+    object-position: 73% 30%;
+  }
+  .loading-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(232, 243, 250, 0.14) 0%,
+        rgba(247, 248, 246, 0.42) 34%,
+        rgba(251, 249, 243, 0.88) 54%,
+        rgba(251, 249, 243, 0.95) 100%
+      );
+  }
+  .loading-cloud-left,
+  .loading-cloud-right {
+    width: 96vw;
+    height: 28svh;
+  }
+  .loading-stage {
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 28px 24px clamp(76px, 12.5vh, 104px);
+  }
+  .loading-content {
+    width: 100%;
+    max-width: 420px;
+  }
+  .loading-brand {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .loading-emblem {
+    width: 60px;
+    height: 60px;
+    margin-left: -4px;
+  }
+  .loading-brand-name {
+    font-size: 15px;
+  }
+  .loading-title {
+    font-size: clamp(2.35rem, 11vw, 3.25rem);
+  }
+  .loading-rule {
+    margin: 14px 0 12px;
+  }
+  .loading-motto {
+    margin-bottom: 20px;
+  }
+  .loading-motto-zh {
+    font-size: 1.0625rem;
+  }
+  .loading-motto-en {
+    font-size: 0.875rem;
+  }
+  .loading-foot {
+    left: 24px;
+    right: 24px;
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 380px) {
+  .loading-stage {
+    padding: 22px 20px 80px;
+  }
+  .loading-foot {
+    left: 20px;
+    right: 20px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 540px) {
+  .loading-backdrop {
+    object-position: 66% 44%;
+  }
+  .loading-veil {
+    background:
+      linear-gradient(
+        102deg,
+        rgba(249, 251, 250, 0.92) 0%,
+        rgba(251, 249, 244, 0.82) 42%,
+        rgba(251, 248, 242, 0.28) 66%,
+        rgba(251, 247, 239, 0.04) 100%
+      );
+  }
+  .loading-cloud-left,
+  .loading-cloud-right {
+    width: 62vw;
+    height: 36svh;
+  }
+  .loading-stage {
+    justify-content: center;
+    padding: 18px 28px;
+  }
+  .loading-brand {
+    margin-bottom: 8px;
+  }
+  .loading-emblem {
+    width: 48px;
+    height: 48px;
+    margin-left: -4px;
+  }
+  .loading-title {
+    font-size: 2rem;
+  }
+  .loading-rule {
+    margin: 10px 0;
+  }
+  .loading-motto {
+    margin-bottom: 14px;
+  }
+  .loading-foot {
+    display: none;
+  }
+}
 
 /* Fix #4: Compact welcome panel so 1440x900 shows full motto with zero clipping; hide island labels until exploring. */
 .welcome {

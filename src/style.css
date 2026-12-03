@@ -746,31 +746,9 @@ button {
 #loading {
   position: absolute;
   inset: 0;
-  background: #e1efeb;
+  background: #d8e8f2;
   z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  transition: opacity 0.7s;
   pointer-events: none;
-}
-.loading-island {
-  font-size: 45px;
-  color: #779c7d;
-  animation: turn 8s linear infinite;
-}
-#loading p {
-  font:
-    16px "Songti SC",
-    serif;
-  letter-spacing: 2px;
-  margin: 25px 0 13px;
-}
-#loading > span {
-  font-size: 7px;
-  letter-spacing: 2px;
-  color: #8da391;
 }
 #loading.loaded {
   opacity: 0;

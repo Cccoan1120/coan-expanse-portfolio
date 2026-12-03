@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#dce9f2" />
     <link rel="icon" type="image/png" href="/assets/coans-isle-icon.png" />
+    <link rel="preload" as="image" href="/assets/og-island.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/coans-isle-logo.webp" fetchpriority="high" />
     <!-- page metadata -->
     <!-- /page metadata -->
   </head>
@@ -12,13 +14,133 @@
     <main id="app">
       <div id="world" aria-label="宵瀚浮屿三维浮岛场景"></div>
       <div class="edge-light" aria-hidden="true"></div>
-      <div id="loading" role="status">
-        <div class="loading-cloud loading-cloud-left" aria-hidden="true"></div>
-        <div class="loading-cloud loading-cloud-right" aria-hidden="true"></div>
-        <div class="loading-content">
-          <div class="loading-island">✳</div>
-          <p>正在拨开云海，准备登上好奇心小岛…</p>
-          <span>世界动荡，我不摇晃 · STEADY IN A SHIFTING WORLD</span>
+      <div id="loading" role="status" aria-live="polite">
+        <div class="loading-backdrop-wrap" aria-hidden="true">
+          <img
+            class="loading-backdrop"
+            src="/assets/og-island.webp"
+            alt=""
+            width="1200"
+            height="670"
+            decoding="async"
+            fetchpriority="high"
+          />
+          <div class="loading-sun" aria-hidden="true"></div>
+          <div class="loading-veil" aria-hidden="true"></div>
+        </div>
+        <svg class="loading-atlas" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <path d="M-80 760 Q 480 420 1520 120" stroke="url(#atlas-gold-arc)" stroke-width="1" stroke-dasharray="4 7" />
+          <circle cx="990" cy="435" r="248" stroke="#243c42" stroke-opacity="0.075" stroke-width="1" />
+          <circle cx="990" cy="435" r="326" stroke="#243c42" stroke-opacity="0.055" stroke-width="1" stroke-dasharray="3 8" />
+          <circle cx="990" cy="435" r="410" stroke="#b68a46" stroke-opacity="0.12" stroke-width="1" />
+          <g stroke="#243c42" stroke-opacity="0.16" stroke-width="1" stroke-linecap="round">
+            <path d="M1358 76 v28 M1344 90 h28" />
+            <circle cx="1358" cy="90" r="8" stroke-opacity="0.12" />
+            <path d="M56 56 h22 M56 56 v22" />
+            <path d="M1384 844 h-22 M1384 844 v-22" />
+          </g>
+          <defs>
+            <linearGradient id="atlas-gold-arc" x1="0" y1="760" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2f6054" stop-opacity="0" />
+              <stop offset="35%" stop-color="#2f6054" stop-opacity="0.16" />
+              <stop offset="72%" stop-color="#b68a46" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#b68a46" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="loading-cloud loading-cloud-left" aria-hidden="true">
+          <svg viewBox="0 0 860 440" fill="none" preserveAspectRatio="xMinYMax meet">
+            <defs>
+              <linearGradient id="cloud-l-back" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.68" />
+                <stop offset="65%" stop-color="#e7f0f6" stop-opacity="0.52" />
+                <stop offset="100%" stop-color="#e7f0f6" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="cloud-l-front" x1="0" y1="0" x2="0.18" y2="1">
+                <stop offset="0%" stop-color="#fffef9" stop-opacity="0.96" />
+                <stop offset="62%" stop-color="#f7f3eb" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#f2eadf" stop-opacity="0.96" />
+              </linearGradient>
+              <filter id="cloud-l-blur" x="-8%" y="-12%" width="116%" height="124%">
+                <feGaussianBlur stdDeviation="8" />
+              </filter>
+            </defs>
+            <path
+              d="M-60 440 V168 C16 126 108 130 168 172 C214 106 332 98 402 162 C460 142 532 170 562 232 C622 228 684 268 708 332 C746 346 774 388 784 440 Z"
+              fill="url(#cloud-l-back)"
+              filter="url(#cloud-l-blur)"
+            />
+            <path
+              d="M-60 440 V236 C12 202 98 208 148 250 C192 196 288 194 348 246 C400 226 472 250 502 304 C560 298 624 334 648 394 C676 402 696 418 706 440 Z"
+              fill="url(#cloud-l-front)"
+              stroke="#ffffff"
+              stroke-opacity="0.72"
+              stroke-width="1.5"
+            />
+          </svg>
+        </div>
+        <div class="loading-cloud loading-cloud-right" aria-hidden="true">
+          <svg viewBox="0 0 860 440" fill="none" preserveAspectRatio="xMaxYMax meet">
+            <defs>
+              <linearGradient id="cloud-r-back" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.68" />
+                <stop offset="65%" stop-color="#f6e9da" stop-opacity="0.48" />
+                <stop offset="100%" stop-color="#f6e9da" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="cloud-r-front" x1="0.82" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.96" />
+                <stop offset="60%" stop-color="#faf1e5" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#f5e4d2" stop-opacity="0.96" />
+              </linearGradient>
+              <filter id="cloud-r-blur" x="-8%" y="-12%" width="116%" height="124%">
+                <feGaussianBlur stdDeviation="8" />
+              </filter>
+            </defs>
+            <path
+              d="M920 440 V180 C844 142 752 146 694 190 C642 126 524 122 456 186 C396 168 322 198 292 256 C230 252 172 292 150 352 C110 364 84 398 76 440 Z"
+              fill="url(#cloud-r-back)"
+              filter="url(#cloud-r-blur)"
+            />
+            <path
+              d="M920 440 V248 C848 214 766 222 712 260 C664 208 570 206 510 256 C458 238 386 262 356 314 C298 310 236 344 210 398 C180 404 158 420 148 440 Z"
+              fill="url(#cloud-r-front)"
+              stroke="#fffdf7"
+              stroke-opacity="0.72"
+              stroke-width="1.5"
+            />
+          </svg>
+        </div>
+        <div class="loading-stage">
+          <div class="loading-content">
+            <div class="loading-brand">
+              <img
+                class="loading-emblem"
+                src="/assets/coans-isle-logo.webp"
+                alt=""
+                width="76"
+                height="76"
+                decoding="async"
+                fetchpriority="high"
+              />
+              <span class="loading-brand-name">Coan's Isle</span>
+            </div>
+            <p class="loading-title">宵瀚浮屿<span class="loading-title-dot" aria-hidden="true">。</span></p>
+            <div class="loading-rule" aria-hidden="true">
+              <span class="loading-rule-star">✦</span>
+              <span class="loading-rule-line"></span>
+            </div>
+            <div class="loading-motto">
+              <p class="loading-motto-zh">世界动荡，我不摇晃</p>
+              <p class="loading-motto-en">Steady in a shifting world</p>
+            </div>
+            <div class="loading-progress">
+              <div class="loading-track" aria-hidden="true">
+                <span class="loading-beam"></span>
+              </div>
+              <p class="loading-status">正在拨开云海，准备登上好奇心小岛…</p>
+            </div>
+          </div>
+          <p class="loading-foot">云海之上的好奇心小岛 · Created by Coan Chen</p>
         </div>
       </div>
       <header class="topbar">

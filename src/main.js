@@ -662,8 +662,16 @@ try {
   island = createIsland($("world"), {
     initialSparks: collectedSparks,
     onReady: () => {
-      $("loading").classList.add("loaded");
-      setTimeout(() => ($("loading").hidden = true), 850);
+      const loading = $("loading");
+      if (!loading) return;
+      loading.classList.add("loaded");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        loading.hidden = true;
+      } else {
+        setTimeout(() => {
+          loading.hidden = true;
+        }, 950);
+      }
     },
     onArrive: (i) => {
       if (previewDestination >= 0) {
