@@ -22,6 +22,8 @@ test('Short touch screens keep the welcome card, landmarks, and exploration tool
   const toggle = page.getByRole('button', { name: '漫游工具', exact: true });
   await toggle.tap();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#hat-toggle')).toBeHidden();
+  await page.locator('.action-picker summary').tap();
   await page.locator('#hat-toggle').tap();
   await expect(page.locator('#hat-toggle')).toHaveAttribute('aria-pressed', 'true');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');

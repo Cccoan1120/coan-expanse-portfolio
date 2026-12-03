@@ -62,7 +62,16 @@ test('Avatar click, accessible actions and Space work without position drift; wa
   await page.mouse.click(avatar.x, avatar.y);
   await expect(world).toHaveAttribute('data-action', 'wave');
   await expect(world).toHaveAttribute('data-action', 'idle');
+  const actionToggle = page.locator('.action-picker summary');
+  const actionGroup = page.getByRole('group', { name: '人物互动' });
+  await expect(actionGroup).toBeHidden();
+  await actionToggle.press('Enter');
+  await expect(actionGroup).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(actionToggle).toBeFocused();
+  await expect(actionGroup).toBeHidden();
   for (const action of ['wave', 'jump']) {
+    await actionToggle.press('Space');
     const button = page.locator(`[data-avatar-action="${action}"]`);
     const box = await button.boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -70,6 +79,7 @@ test('Avatar click, accessible actions and Space work without position drift; wa
     await button.focus();
     await button.press('Space');
     await expect(world).toHaveAttribute('data-action', action);
+    await expect(actionGroup).toBeHidden();
     if (action === 'jump') await expect.poll(() => world.getAttribute('data-jump-height')).not.toBe('0.000');
     await expect(world).toHaveAttribute('data-action', 'idle');
   }
@@ -89,6 +99,7 @@ test('Avatar click, accessible actions and Space work without position drift; wa
 test('Reduced motion replaces a jump with a still greeting; reading Space does not animate', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await explore(page);
+  await page.locator('.action-picker summary').click();
   await page.locator('[data-avatar-action="jump"]').click();
   await expect(page.locator('#world')).toHaveAttribute('data-action', 'jump');
   await expect(page.locator('#world')).toHaveAttribute('data-jump-height', '0.000');
@@ -124,6 +135,7 @@ test('Music loads only on request, switches the four playlists, stops and coexis
   await page.locator('#music-close').click();
   await expect(page.locator('#music-dialog')).toBeHidden();
   await expect(page.locator('#music-player iframe')).toHaveCount(1);
+  await page.locator('.action-picker summary').click();
   await page.locator('[data-avatar-action="wave"]').click();
   await expect(page.locator('#world')).toHaveAttribute('data-action', 'wave');
   await page.locator('#music-toggle').click();
@@ -153,15 +165,19 @@ test('Music loads only on request, switches the four playlists, stops and coexis
 test('Cowboy hat toggle, banner illustrations and panel scroll separation', async ({ page }, testInfo) => {
   await explore(page);
   const hat = page.locator('#hat-toggle');
+  const actionToggle = page.locator('.action-picker summary');
+  await actionToggle.click();
   await expect(hat).toHaveAttribute('aria-pressed', 'false');
   await hat.click();
   await expect(hat).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#world')).toHaveAttribute('data-hat', 'true');
+  await actionToggle.click();
   await hat.click();
   await expect(hat).toHaveAttribute('aria-pressed', 'false');
 
   // Verify the custom mocap actions trigger cleanly and meet minimum tap target sizes.
   for (const action of ['stretch', 'hiphop', 'sad']) {
+    await actionToggle.click();
     const btn = page.locator(`[data-avatar-action="${action}"]`);
     const box = await btn.boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -170,6 +186,7 @@ test('Cowboy hat toggle, banner illustrations and panel scroll separation', asyn
     await expect(page.locator('#world')).toHaveAttribute('data-action', action);
   }
   const sitBtn = page.locator('[data-avatar-action="sit"]');
+  await actionToggle.click();
   const sitBox = await sitBtn.boundingBox();
   expect(sitBox.width).toBeGreaterThanOrEqual(44);
   expect(sitBox.height).toBeGreaterThanOrEqual(44);
@@ -210,6 +227,7 @@ test('Phase 2: camera follow, photo mode, sparks, summit constellations and cont
   await expect(camBtn).toHaveAttribute('aria-pressed', 'false');
 
   // Walk to south edge seat — passes right over steady-motto spark ([0.4, 9.6]) -> increments spark count & persists!
+  await page.locator('.action-picker summary').click();
   await page.locator('[data-avatar-action="sit"]').click();
   await expect(page.locator('#spark-count')).toHaveText('01', { timeout: 10000 });
 

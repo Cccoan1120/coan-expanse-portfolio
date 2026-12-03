@@ -373,15 +373,18 @@
       </dialog>
       <button id="island-tools-toggle" class="overview-button" type="button" aria-controls="island-tools" aria-expanded="false">漫游工具</button>
       <aside id="island-tools" class="island-tools" aria-label="漫游工具">
-        <div class="avatar-actions" role="group" aria-label="人物互动">
-          <button data-avatar-action="wave" aria-label="让小人敬礼打招呼">敬礼</button>
-          <button data-avatar-action="jump" aria-label="让小人跳跃">跳跃</button>
-          <button data-avatar-action="stretch" aria-label="让小人舒展热身">舒展</button>
-          <button data-avatar-action="hiphop" aria-label="让小人跳一段街舞">街舞</button>
-          <button data-avatar-action="sad" aria-label="让小人有点委屈">委屈</button>
-          <button data-avatar-action="sit" aria-label="走到岛边坐下看云海">坐岛边</button>
-          <button id="hat-toggle" aria-label="戴上或摘下牛仔帽" aria-pressed="false">牛仔帽</button>
-        </div>
+        <details class="action-picker">
+          <summary class="overview-button">动作</summary>
+          <div class="avatar-actions" role="group" aria-label="人物互动">
+            <button data-avatar-action="wave" aria-label="让小人敬礼打招呼">敬礼</button>
+            <button data-avatar-action="jump" aria-label="让小人跳跃">跳跃</button>
+            <button data-avatar-action="stretch" aria-label="让小人舒展热身">舒展</button>
+            <button data-avatar-action="hiphop" aria-label="让小人跳一段街舞">街舞</button>
+            <button data-avatar-action="sad" aria-label="让小人有点委屈">委屈</button>
+            <button data-avatar-action="sit" aria-label="走到岛边坐下看云海">坐岛边</button>
+            <button id="hat-toggle" aria-label="戴上或摘下牛仔帽" aria-pressed="false">牛仔帽</button>
+          </div>
+        </details>
         <div class="camera-strip" role="group" aria-label="视角与拍照">
           <button id="overview" class="overview-button">
             <svg
