@@ -9,6 +9,13 @@ test('Short touch screens keep the welcome card, landmarks, and exploration tool
   const card = await page.locator('#welcome').boundingBox();
   expect(card.x).toBeGreaterThanOrEqual(0);
   expect(card.x + card.width).toBeLessThanOrEqual(320);
+  const actions = page.locator('.action-picker summary');
+  const actionBox = await actions.boundingBox();
+  expect(actionBox.y).toBeGreaterThanOrEqual(card.y + card.height);
+  await actions.tap();
+  await page.locator('#hat-toggle').tap();
+  await expect(page.locator('#hat-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hat-toggle')).toBeHidden();
   await page.locator('#channel').scrollIntoViewIfNeeded();
   await expect(page.locator('#channel')).toBeInViewport({ ratio: 1 });
 
@@ -25,7 +32,7 @@ test('Short touch screens keep the welcome card, landmarks, and exploration tool
   await expect(page.locator('#hat-toggle')).toBeHidden();
   await page.locator('.action-picker summary').tap();
   await page.locator('#hat-toggle').tap();
-  await expect(page.locator('#hat-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hat-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.tap();
   await page.locator('#photo-mode-btn').tap();

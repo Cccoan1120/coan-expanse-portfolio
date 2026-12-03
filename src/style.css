@@ -1309,9 +1309,6 @@ body:not(.exploring) .walk-status {
   display: none;
 }
 @media (max-width: 700px) {
-  body:not(.exploring) .island-tools {
-    display: none;
-  }
   .touch-pad {
     visibility: hidden;
   }

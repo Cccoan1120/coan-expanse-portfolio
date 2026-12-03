@@ -96,6 +96,21 @@ test('Avatar click, accessible actions and Space work without position drift; wa
   await expect(page.locator('[data-avatar-action="wave"]')).toBeHidden();
 });
 
+test('The welcome screen offers collapsed actions before any interaction', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden();
+  const toggle = page.locator('.action-picker summary');
+  const jump = page.locator('[data-avatar-action="jump"]');
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  await expect(jump).toBeHidden();
+  await toggle.click();
+  await expect(page.locator('#welcome')).not.toHaveAttribute('inert', '');
+  await expect(jump).toBeInViewport({ ratio: 1 });
+  await jump.click();
+  await expect(page.locator('#world')).toHaveAttribute('data-action', 'jump');
+  await expect(jump).toBeHidden();
+});
+
 test('Reduced motion replaces a jump with a still greeting; reading Space does not animate', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await explore(page);
