@@ -40,14 +40,18 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   z-index: 30;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(176deg, #74a9d8 0%, #b4d5ec 34%, #e2edf3 64%, #f8e5cc 100%);
-  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+  background: transparent;
 }
 .loading-backdrop-wrap {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(176deg, #74a9d8 0%, #b4d5ec 34%, #e2edf3 64%, #f8e5cc 100%);
+  transform-origin: 66% 48%;
+  will-change: transform, opacity;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
 }
 .loading-backdrop {
   position: absolute;
@@ -55,38 +59,24 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 64% 48%;
-  transform: scale(1.03);
-  animation: coverSettle 14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.loading-sun {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at 76% 18%,
-    rgba(255, 246, 218, 0.54) 0%,
-    rgba(255, 238, 198, 0.2) 24%,
-    transparent 56%
-  );
+  object-position: 62% 48%;
+  image-rendering: auto;
 }
 .loading-veil {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
-      102deg,
-      rgba(249, 251, 250, 0.9) 0%,
-      rgba(251, 249, 244, 0.78) 34%,
-      rgba(251, 248, 242, 0.32) 54%,
-      rgba(251, 247, 239, 0.06) 76%,
-      rgba(251, 247, 239, 0.02) 100%
+      98deg,
+      rgba(249, 251, 251, 0.86) 0%,
+      rgba(250, 249, 244, 0.72) 28%,
+      rgba(251, 248, 242, 0.24) 42%,
+      rgba(251, 248, 242, 0) 52%
     ),
     linear-gradient(
       0deg,
-      rgba(248, 239, 227, 0.48) 0%,
-      transparent 28%,
-      transparent 82%,
-      rgba(222, 238, 249, 0.28) 100%
+      rgba(248, 239, 227, 0.36) 0%,
+      transparent 22%
     );
 }
 .loading-atlas {
@@ -95,13 +85,14 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   width: 100%;
   height: 100%;
   z-index: 1;
-  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  transition:
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.48s ease;
 }
 .loading-cloud {
   position: absolute;
   bottom: -2%;
   z-index: 2;
-  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.78s ease;
   will-change: transform, opacity;
 }
 .loading-cloud svg {
@@ -113,13 +104,44 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   left: -4%;
   width: min(68vw, 940px);
   height: min(48svh, 440px);
+}
+.loading-cloud-left svg {
   animation: cloudDriftLeft 9s ease-in-out infinite alternate;
 }
 .loading-cloud-right {
   right: -4%;
   width: min(66vw, 920px);
   height: min(46svh, 420px);
+}
+.loading-cloud-right svg {
   animation: cloudDriftRight 9.5s ease-in-out infinite alternate;
+}
+.loading-wings {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+}
+.loading-wing {
+  position: absolute;
+  top: -6svh;
+  height: 112svh;
+  width: 68vw;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.loading-wing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loading-wing-left {
+  left: -6vw;
+}
+.loading-wing-right {
+  right: -6vw;
 }
 .loading-stage {
   position: relative;
@@ -130,7 +152,9 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   justify-content: center;
   align-items: flex-start;
   padding: clamp(40px, 7vh, 72px) clamp(40px, 9.2vw, 176px);
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+  transition:
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.38s ease;
 }
 .loading-content {
   max-width: 460px;
@@ -246,30 +270,31 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
   color: #3b585f;
 }
 #loading.loaded .loading-backdrop-wrap {
-  transform: scale(1.06);
+  transform: scale(1.05);
   opacity: 0;
 }
 #loading.loaded .loading-atlas {
-  transform: scale(1.04);
+  transform: scale(1.06);
   opacity: 0;
 }
 #loading.loaded .loading-cloud-left {
-  animation: none;
-  transform: translate3d(-38%, 5%, 0);
-  opacity: 0;
+  animation: cloudBankPartLeft 1.6s cubic-bezier(0.32, 0, 0.2, 1) forwards;
 }
 #loading.loaded .loading-cloud-right {
-  animation: none;
-  transform: translate3d(38%, 5%, 0);
-  opacity: 0;
+  animation: cloudBankPartRight 1.6s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+#loading.loaded .loading-wings {
+  visibility: visible;
+}
+#loading.loaded .loading-wing-left {
+  animation: cloudWingPartLeft 1.6s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+#loading.loaded .loading-wing-right {
+  animation: cloudWingPartRight 1.6s cubic-bezier(0.32, 0, 0.2, 1) forwards;
 }
 #loading.loaded .loading-stage {
-  transform: translate3d(0, -14px, 0);
+  transform: translate3d(0, -18px, 0);
   opacity: 0;
-}
-@keyframes coverSettle {
-  from { transform: scale(1.04); }
-  to { transform: scale(1); }
 }
 @keyframes coverReveal {
   from {
@@ -292,6 +317,30 @@ body[data-theme="night"] .brand-wordmark.brand-mark-3d {
 @keyframes cloudDriftRight {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(14px, 4px, 0); }
+}
+@keyframes cloudBankPartLeft {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  68% { transform: translate3d(-58%, 4%, 0); opacity: 0.9; }
+  100% { transform: translate3d(-112%, 8%, 0); opacity: 0; }
+}
+@keyframes cloudBankPartRight {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  68% { transform: translate3d(58%, 4%, 0); opacity: 0.9; }
+  100% { transform: translate3d(112%, 8%, 0); opacity: 0; }
+}
+@keyframes cloudWingPartLeft {
+  0% { opacity: 0; transform: translate3d(-6%, 2%, 0) scale(0.98); }
+  16% { opacity: 0.96; transform: translate3d(4%, 0, 0) scale(1.01); }
+  48% { opacity: 0.94; transform: translate3d(-28%, -1%, 0) scale(1.03); }
+  78% { opacity: 0.72; transform: translate3d(-72%, -3%, 0) scale(1.06); }
+  100% { opacity: 0; transform: translate3d(-114%, -5%, 0) scale(1.08); }
+}
+@keyframes cloudWingPartRight {
+  0% { opacity: 0; transform: translate3d(6%, 2%, 0) scale(0.98); }
+  16% { opacity: 0.96; transform: translate3d(-4%, 0, 0) scale(1.01); }
+  48% { opacity: 0.94; transform: translate3d(28%, -1%, 0) scale(1.03); }
+  78% { opacity: 0.72; transform: translate3d(72%, -3%, 0) scale(1.06); }
+  100% { opacity: 0; transform: translate3d(114%, -5%, 0) scale(1.08); }
 }
 @media (max-width: 860px) {
   .loading-backdrop {

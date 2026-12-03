@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#dce9f2" />
     <link rel="icon" type="image/png" href="/assets/coans-isle-icon.png" />
-    <link rel="preload" as="image" href="/assets/og-island.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/cover-island.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="/assets/coans-isle-logo.webp" fetchpriority="high" />
     <!-- page metadata -->
     <!-- /page metadata -->
@@ -18,14 +18,13 @@
         <div class="loading-backdrop-wrap" aria-hidden="true">
           <img
             class="loading-backdrop"
-            src="/assets/og-island.webp"
+            src="/assets/cover-island.webp"
             alt=""
-            width="1200"
-            height="670"
+            width="1376"
+            height="768"
             decoding="async"
             fetchpriority="high"
           />
-          <div class="loading-sun" aria-hidden="true"></div>
           <div class="loading-veil" aria-hidden="true"></div>
         </div>
         <svg class="loading-atlas" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -109,6 +108,88 @@
               stroke-width="1.5"
             />
           </svg>
+        </div>
+        <div class="loading-wings" aria-hidden="true">
+          <div class="loading-wing loading-wing-left">
+            <svg viewBox="0 0 900 960" fill="none" preserveAspectRatio="xMaxYMid slice">
+              <defs>
+                <radialGradient id="puff-l-warm" cx="42%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#fffef9" stop-opacity="0.98" />
+                  <stop offset="58%" stop-color="#f7f2e9" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#e3edf6" stop-opacity="0.2" />
+                </radialGradient>
+                <radialGradient id="puff-l-mist" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+                  <stop offset="65%" stop-color="#eaf1f8" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#dce8f4" stop-opacity="0" />
+                </radialGradient>
+                <filter id="wing-l-soft" x="-25%" y="-20%" width="150%" height="140%">
+                  <feGaussianBlur stdDeviation="24" />
+                </filter>
+                <filter id="wing-l-crisp" x="-18%" y="-14%" width="136%" height="128%">
+                  <feGaussianBlur stdDeviation="8" />
+                </filter>
+              </defs>
+              <g filter="url(#wing-l-soft)">
+                <rect x="-120" y="-80" width="580" height="1120" fill="#f5f8fb" fill-opacity="0.92" />
+                <circle cx="520" cy="80" r="210" fill="url(#puff-l-mist)" />
+                <circle cx="610" cy="270" r="230" fill="url(#puff-l-mist)" />
+                <circle cx="560" cy="490" r="245" fill="url(#puff-l-mist)" />
+                <circle cx="625" cy="705" r="235" fill="url(#puff-l-mist)" />
+                <circle cx="530" cy="910" r="220" fill="url(#puff-l-mist)" />
+              </g>
+              <g filter="url(#wing-l-crisp)">
+                <rect x="-120" y="-40" width="460" height="1040" fill="#fffdf8" fill-opacity="0.96" />
+                <circle cx="420" cy="60" r="185" fill="url(#puff-l-warm)" />
+                <circle cx="515" cy="230" r="195" fill="url(#puff-l-warm)" />
+                <circle cx="465" cy="425" r="210" fill="url(#puff-l-warm)" />
+                <circle cx="540" cy="630" r="205" fill="url(#puff-l-warm)" />
+                <circle cx="470" cy="840" r="210" fill="url(#puff-l-warm)" />
+                <circle cx="350" cy="310" r="175" fill="#fffef9" fill-opacity="0.94" />
+                <circle cx="370" cy="575" r="190" fill="#fffdf8" fill-opacity="0.94" />
+              </g>
+            </svg>
+          </div>
+          <div class="loading-wing loading-wing-right">
+            <svg viewBox="0 0 900 960" fill="none" preserveAspectRatio="xMinYMid slice">
+              <defs>
+                <radialGradient id="puff-r-warm" cx="58%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#fffdf7" stop-opacity="0.98" />
+                  <stop offset="56%" stop-color="#faf0e2" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#eee4dc" stop-opacity="0.18" />
+                </radialGradient>
+                <radialGradient id="puff-r-mist" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.92" />
+                  <stop offset="65%" stop-color="#f7ece0" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#ecdcc9" stop-opacity="0" />
+                </radialGradient>
+                <filter id="wing-r-soft" x="-25%" y="-20%" width="150%" height="140%">
+                  <feGaussianBlur stdDeviation="24" />
+                </filter>
+                <filter id="wing-r-crisp" x="-18%" y="-14%" width="136%" height="128%">
+                  <feGaussianBlur stdDeviation="8" />
+                </filter>
+              </defs>
+              <g filter="url(#wing-r-soft)">
+                <rect x="440" y="-80" width="580" height="1120" fill="#fbf5ee" fill-opacity="0.92" />
+                <circle cx="380" cy="95" r="215" fill="url(#puff-r-mist)" />
+                <circle cx="290" cy="305" r="235" fill="url(#puff-r-mist)" />
+                <circle cx="345" cy="525" r="240" fill="url(#puff-r-mist)" />
+                <circle cx="280" cy="735" r="235" fill="url(#puff-r-mist)" />
+                <circle cx="370" cy="920" r="220" fill="url(#puff-r-mist)" />
+              </g>
+              <g filter="url(#wing-r-crisp)">
+                <rect x="560" y="-40" width="460" height="1040" fill="#fffcf5" fill-opacity="0.96" />
+                <circle cx="480" cy="75" r="185" fill="url(#puff-r-warm)" />
+                <circle cx="385" cy="265" r="200" fill="url(#puff-r-warm)" />
+                <circle cx="440" cy="465" r="210" fill="url(#puff-r-warm)" />
+                <circle cx="365" cy="675" r="205" fill="url(#puff-r-warm)" />
+                <circle cx="435" cy="860" r="210" fill="url(#puff-r-warm)" />
+                <circle cx="550" cy="340" r="180" fill="#fffdf7" fill-opacity="0.94" />
+                <circle cx="530" cy="605" r="190" fill="#fffcf6" fill-opacity="0.94" />
+              </g>
+            </svg>
+          </div>
         </div>
         <div class="loading-stage">
           <div class="loading-content">

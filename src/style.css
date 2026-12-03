@@ -746,12 +746,9 @@ button {
 #loading {
   position: absolute;
   inset: 0;
-  background: #d8e8f2;
+  background: transparent;
   z-index: 30;
   pointer-events: none;
-}
-#loading.loaded {
-  opacity: 0;
 }
 dialog {
   border: 1px solid #fff;

@@ -658,20 +658,32 @@ document.querySelectorAll(".touch-pad button").forEach((b) => {
     b.addEventListener(event, () => island?.setTouchDirection(0, 0));
 });
 
+const coverMountedAt = performance.now();
+
 try {
   island = createIsland($("world"), {
     initialSparks: collectedSparks,
     onReady: () => {
       const loading = $("loading");
       if (!loading) return;
-      loading.classList.add("loaded");
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        loading.classList.add("loaded");
         loading.hidden = true;
-      } else {
-        setTimeout(() => {
-          loading.hidden = true;
-        }, 950);
+        return;
       }
+      const minDwell = 680;
+      const elapsed = performance.now() - coverMountedAt;
+      const waitMs = Math.max(0, minDwell - elapsed);
+      setTimeout(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            loading.classList.add("loaded");
+            setTimeout(() => {
+              loading.hidden = true;
+            }, 1660);
+          });
+        });
+      }, waitMs);
     },
     onArrive: (i) => {
       if (previewDestination >= 0) {
